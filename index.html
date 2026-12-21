@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>סימולטור מיקרו-כלכלה ומילון ויזואלי</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --purple: #7e22ce;
+      --purple-soft: #faf5ff;
+    }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', 'Rubik', 'Heebo', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    .ltr { direction: ltr; display: inline-block; unicode-bidi: isolate; }
+    svg.icon {
+      width: 16px; height: 16px;
+      stroke: currentColor; stroke-width: 1.9;
+      stroke-linecap: round; stroke-linejoin: round;
+      fill: none; flex-shrink: 0;
+    }
+    svg.icon-sm { width: 14px; height: 14px; }
+    svg.icon-lg { width: 18px; height: 18px; }
+
+    /* TOP HEADER */
+    .top-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-strong);
+      height: 56px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .header-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-trigger {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 10px; padding: 6px 12px;
+      font-family: inherit; color: var(--text); cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .menu-trigger:hover { background: var(--primary-soft); border-color: #93c5fd; color: var(--primary); }
+    .stage-badge {
+      background: var(--primary); color: #ffffff;
+      font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+    }
+    .stage-header-title {
+      font-size: 14px; font-weight: 800;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .hdr-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: inherit; font-size: 12px; font-weight: 700;
+      padding: 6px 11px; border-radius: 9px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--muted); cursor: pointer; transition: all 0.14s ease;
+    }
+    .hdr-btn:hover:not(:disabled) { background: #f1f5f9; color: var(--text); border-color: #94a3b8; }
+    .hdr-btn.active-pin { background: var(--text); border-color: var(--text); color: #ffffff; }
+    .hdr-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* RIGHT-SIDE SLIDE-OVER DRAWER */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(2px); z-index: 90;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: 350px; max-width: 92vw;
+      background: var(--surface); border-left: 1px solid var(--border-strong);
+      z-index: 100; transform: translateX(100%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex; flex-direction: column;
+      box-shadow: -8px 0 28px rgba(15, 23, 42, 0.14);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+    }
+    .drawer-head-title { font-size: 15px; font-weight: 800; color: var(--text); }
+    .drawer-head-sub { font-size: 11.5px; color: var(--subtle); }
+    .drawer-close {
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px;
+      width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+      color: var(--muted); cursor: pointer;
+    }
+    .drawer-close:hover { background: #e2e8f0; color: var(--text); }
+    .drawer-list { padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .drawer-item {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      text-align: right; font-family: inherit;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 11px; cursor: pointer;
+      transition: all 0.13s ease; color: var(--text);
+    }
+    .drawer-item:hover { background: #f8fafc; border-color: #93c5fd; }
+    .drawer-item.active {
+      background: var(--primary-soft); border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.1);
+    }
+    .drawer-num {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: #f1f5f9; color: var(--muted);
+      font-size: 11.5px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .drawer-item.active .drawer-num { background: var(--primary); color: #ffffff; }
+    .drawer-item-body { flex: 1; min-width: 0; }
+    .drawer-item-title { font-size: 13px; font-weight: 800; color: var(--text); }
+    .drawer-item.active .drawer-item-title { color: var(--primary); }
+    .drawer-item-sub { font-size: 11px; color: var(--subtle); margin-top: 1px; }
+
+    /* TWO-COLUMN WORKSPACE (RIGHT 38% CONTROLS / LEFT 62% STICKY GRAPH) */
+    .workspace {
+      max-width: 1480px; margin: 0 auto;
+      padding: 14px 16px 26px;
+      display: grid;
+      grid-template-columns: 38% 62%;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1040px) {
+      .workspace { grid-template-columns: 1fr; }
+      .graph-col { position: static !important; }
+    }
+
+    /* RIGHT COLUMN: CONTROLS */
+    .controls-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 13px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 9px; gap: 8px;
+    }
+    .card-title {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.8px; font-weight: 800; color: var(--text);
+    }
+    .card-tag {
+      font-size: 10.6px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+      background: var(--primary-soft); color: var(--primary);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+
+    .btn {
+      font-family: inherit; font-size: 11.8px; font-weight: 600;
+      padding: 6.5px 8px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--muted); cursor: pointer; transition: all 0.13s ease;
+      text-align: center; line-height: 1.25;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .btn:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; color: var(--text); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; background: #f1f5f9; }
+    .btn.active-blue { background: var(--primary); border-color: var(--primary); color: #ffffff; font-weight: 700; }
+    .btn.active-emerald { background: var(--emerald); border-color: var(--emerald); color: #ffffff; font-weight: 700; }
+    .btn.active-purple { background: var(--purple); border-color: var(--purple); color: #ffffff; font-weight: 700; }
+    .btn.active-amber { background: var(--amber); border-color: var(--amber); color: #ffffff; font-weight: 700; }
+
+    .btn-shock {
+      background: #f8fafc; border: 1px solid var(--border-strong);
+      color: var(--text); font-weight: 700; justify-content: flex-start;
+      text-align: right; padding: 7px 9px;
+    }
+    .btn-shock:hover { background: var(--amber-soft); border-color: #f59e0b; color: #92400e; }
+    .btn-shock-red:hover { background: var(--crimson-soft); border-color: #f43f5e; color: #9f1239; }
+    .btn-shock-blue:hover { background: var(--primary-soft); border-color: #3b82f6; color: #1e40af; }
+
+    /* SLIDERS */
+    .slider-group { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .slider-block { display: flex; flex-direction: column; gap: 3px; }
+    .slider-block.is-disabled { opacity: 0.52; }
+    .slider-label-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 6px; font-size: 11.8px; font-weight: 700; color: var(--muted);
+    }
+    .disabled-tag {
+      font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px;
+      background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1;
+      margin-right: auto;
+    }
+    .val-pill {
+      font-size: 11.2px; font-weight: 800; padding: 1px 7px; border-radius: 6px;
+      background: #f1f5f9; color: var(--text); border: 1px solid var(--border-strong);
+      min-width: 50px; text-align: center;
+    }
+    input[type="range"] { width: 100%; height: 5px; accent-color: var(--primary); cursor: pointer; }
+    input[type="range"]:disabled { cursor: not-allowed; }
+    .range-red { accent-color: var(--crimson); }
+    .range-purple { accent-color: var(--purple); }
+    .range-emerald { accent-color: var(--emerald); }
+
+    /* 3-BULLET SHOCK EXPLANATION BOX */
+    .shock-card {
+      background: var(--amber-soft); border: 1px solid #fde68a;
+      border-right: 4px solid var(--amber); border-radius: 10px;
+      padding: 10px 12px;
+      transition: transform 0.15s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+    }
+    .shock-card.flash {
+      background: #fef3c7; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.22); transform: scale(1.006);
+    }
+    .shock-title {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12.4px; font-weight: 800; color: #92400e; margin-bottom: 6px;
+    }
+    .shock-list {
+      list-style: none; display: flex; flex-direction: column; gap: 4px;
+      font-size: 12px; color: #78350f; line-height: 1.42;
+    }
+    .shock-list li strong { color: #92400e; }
+
+    /* LEFT COLUMN (STICKY): GRAPH + FLOATING BADGE + KPI STRIP */
+    .graph-col {
+      position: sticky; top: 68px; align-self: start;
+      display: flex; flex-direction: column; gap: 10px; min-width: 0;
+    }
+    .graph-card {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 14px; padding: 11px 13px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .graph-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .legend {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+    .sw-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .sw-line { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+    .sw-dash { width: 14px; height: 0; border-top: 2px dashed #dc2626; display: inline-block; }
+    .sw-box { width: 11px; height: 11px; border-radius: 3px; display: inline-block; border: 1px solid rgba(15,23,42,0.18); }
+
+    .svg-frame {
+      position: relative; width: 100%;
+      border: 1px solid var(--border); border-radius: 10px;
+      background: #ffffff; overflow: hidden;
+    }
+    svg.chart-svg { width: 100%; height: auto; display: block; user-select: none; }
+
+    /* COMPACT FLOATING STORY BADGE (MAX 2 SHORT LINES) */
+    .story-overlay {
+      position: absolute; top: 8px; right: 8px; z-index: 10;
+      max-width: 280px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      border: 1.5px solid #93c5fd;
+      border-right: 4px solid var(--primary);
+      border-radius: 9px;
+      padding: 6px 9px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.09);
+    }
+    .story-overlay.tone-danger { background: rgba(254, 242, 242, 0.96); border-color: #fca5a5; border-right-color: var(--crimson); }
+    .story-overlay.tone-warn { background: rgba(255, 251, 235, 0.96); border-color: #fcd34d; border-right-color: var(--amber); }
+    .story-overlay.tone-success { background: rgba(236, 253, 245, 0.96); border-color: #6ee7b7; border-right-color: var(--emerald); }
+    .story-overlay.tone-purple { background: rgba(250, 245, 255, 0.96); border-color: #d8b4fe; border-right-color: var(--purple); }
+    .story-ov-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .story-ov-title { font-size: 11.5px; font-weight: 800; color: var(--text); }
+    .story-overlay.tone-danger .story-ov-title { color: #991b1b; }
+    .story-overlay.tone-warn .story-ov-title { color: #92400e; }
+    .story-overlay.tone-success .story-ov-title { color: #065f46; }
+    .story-overlay.tone-purple .story-ov-title { color: #6b21a8; }
+    .story-ov-toggle {
+      background: transparent; border: none; color: var(--subtle);
+      cursor: pointer; padding: 2px; display: inline-flex;
+    }
+    .story-ov-body { font-size: 11.2px; color: var(--muted); line-height: 1.38; margin-top: 2px; }
+    .story-overlay.collapsed .story-ov-body { display: none; }
+
+    /* KPI BAR */
+    .kpi-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 9px; }
+    @media (max-width: 720px) { .kpi-bar { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-cell {
+      background: #f8fafc; border: 1px solid var(--border);
+      border-radius: 9px; padding: 6.5px 7px; text-align: center;
+    }
+    .kpi-label { font-size: 10.2px; font-weight: 700; color: var(--subtle); margin-bottom: 2px; }
+    .kpi-val { font-size: 12.6px; font-weight: 800; color: var(--text); }
+    .kpi-delta { font-size: 10px; font-weight: 700; margin-top: 1px; }
+    .delta-up { color: var(--emerald); }
+    .delta-down { color: var(--crimson); }
+    .delta-eq { color: var(--subtle); }
+
+    /* STAGE 07 STEPPER & COMPARISON TABLE */
+    .step-pill {
+      font-family: inherit; font-size: 10.6px; font-weight: 700;
+      padding: 6px 4px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: #f8fafc;
+      color: var(--muted); cursor: pointer; text-align: center;
+    }
+    .step-pill.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .step-pill.step-warn.active { background: var(--amber); border-color: var(--amber); color: #ffffff; }
+    .step-pill.step-done.active { background: var(--emerald); border-color: var(--emerald); color: #ffffff; }
+
+    .stop-banner {
+      border-radius: 10px; padding: 9px 11px; margin-top: 8px;
+      font-size: 12px; font-weight: 700; line-height: 1.42;
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .stop-banner.b-green { background: var(--emerald-soft); border: 1.5px solid #6ee7b7; color: #065f46; }
+    .stop-banner.b-amber { background: var(--amber-soft); border: 1.5px solid #f59e0b; color: #92400e; }
+    .stop-banner.b-purple { background: var(--purple-soft); border: 1.5px solid #c084fc; color: #6b21a8; }
+
+    .cmp-table-wrap { margin-top: 9px; overflow-x: auto; }
+    .cmp-table {
+      width: 100%; border-collapse: collapse; font-size: 11.4px;
+      background: #ffffff; border: 1px solid var(--border); border-radius: 9px; overflow: hidden;
+    }
+    .cmp-table th, .cmp-table td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+    .cmp-table th { background: #f1f5f9; font-weight: 800; color: var(--text); }
+    .cmp-table td:first-child { text-align: right; font-weight: 700; color: var(--muted); }
+
+    /* STAGE 08: VISUAL GLOSSARY WITH MINI-GRAPHS */
+    .glossary-wrap {
+      max-width: 1260px; margin: 0 auto; padding: 16px 16px 32px;
+      display: none;
+    }
+    .glossary-wrap.active { display: block; }
+    .glossary-toolbar {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 13px; margin-bottom: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .search-box {
+      display: flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border-strong); border-radius: 9px;
+      padding: 8px 12px; background: #f8fafc;
+    }
+    .search-box input {
+      border: none; background: transparent; outline: none;
+      font-family: inherit; font-size: 13.5px; width: 100%; color: var(--text);
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .glossary-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 860px) { .glossary-grid { grid-template-columns: 1fr; } }
+    .g-card {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 13px 14px;
+      display: grid; grid-template-columns: 1fr 240px; gap: 12px; align-items: center;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    @media (max-width: 600px) { .g-card { grid-template-columns: 1fr; } }
+    .g-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .g-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .g-term { font-size: 13.8px; font-weight: 800; color: var(--primary); }
+    .g-cat {
+      font-size: 10.2px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+      background: #f1f5f9; color: var(--muted); white-space: nowrap;
+    }
+    .g-row { font-size: 12px; color: var(--text); line-height: 1.42; }
+    .g-formula {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 7px;
+      padding: 4px 8px; font-size: 11.6px; font-weight: 700; color: #1e3a8a;
+      align-self: flex-start;
+    }
+    .g-mini-box {
+      border: 1px solid var(--border); border-radius: 9px;
+      background: #ffffff; padding: 4px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .g-mini-box svg { width: 100%; height: auto; display: block; }
+  </style>
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="top-header">
+    <div class="header-right">
+      <button id="menuBtn" class="menu-trigger" aria-label="פתח תפריט שלבים">
+        <svg class="icon icon-lg" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        <span class="stage-badge" id="hdrStageNum">01</span>
+        <span class="stage-header-title" id="hdrStageTitle">עקומת התמורה ומסחר</span>
+      </button>
+    </div>
+    <div class="header-left" id="headerActions">
+      <button id="pinBtn" class="hdr-btn">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        <span id="pinBtnText">שמור מצב להשוואה</span>
+      </button>
+      <button id="resetBtn" class="hdr-btn">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>איפוס</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- RIGHT-SIDE SLIDE-OVER DRAWER -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-head-title">שלבי הקורס — מיקרו-כלכלה</div>
+        <div class="drawer-head-sub">בחר נושא לסימולציה או למילון המושגים</div>
+      </div>
+      <button id="drawerCloseBtn" class="drawer-close" aria-label="סגור תפריט">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <nav id="drawerList" class="drawer-list"></nav>
+  </aside>
+
+  <!-- WORKSPACE (STAGES 01–07) -->
+  <div id="simWorkspace" class="workspace">
+    <!-- RIGHT COLUMN (38%): CONTROLS + SHOCKS + 3-BULLET EXPLANATION -->
+    <aside class="controls-col">
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+            הגדרות ופרמטרים
+          </span>
+          <span class="card-tag" id="cfgTag">עקומת תמורה</span>
+        </div>
+        <div id="controlsHost"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            זעזועים מהירים
+          </span>
+          <span class="card-tag" style="background:var(--amber-soft);color:#b45309;">לחץ וראה מה זז</span>
+        </div>
+        <div id="shocksHost" class="grid-2"></div>
+      </section>
+
+      <section class="shock-card" id="shockCard">
+        <div class="shock-title">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          מה קרה כרגע?
+        </div>
+        <ul class="shock-list" id="shockList">
+          <li><strong>מה קרה?</strong> מצב מוצא מוכן לעבודה.</li>
+          <li><strong>מה זז בגרף?</strong> הזז סליידר או לחץ על זעזוע למעלה.</li>
+          <li><strong>שורה תחתונה למבחן:</strong> שמור מצב להשוואה לפני כל זעזוע.</li>
+        </ul>
+      </section>
+    </aside>
+
+    <!-- LEFT COLUMN (62%, STICKY): GRAPH + FLOATING BADGE + KPI BAR -->
+    <main class="graph-col">
+      <div class="graph-card">
+        <div class="graph-top">
+          <div class="legend" id="legendHost"></div>
+        </div>
+        <div class="svg-frame">
+          <div id="storyOverlay" class="story-overlay">
+            <div class="story-ov-head">
+              <span class="story-ov-title" id="storyOvTitle">הסיפור כרגע</span>
+              <button id="storyOvToggle" class="story-ov-toggle" title="מזער/הרחב">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+            </div>
+            <div class="story-ov-body" id="storyOvBody"></div>
+          </div>
+          <svg id="mainSvg" class="chart-svg" viewBox="0 0 700 440" role="img" aria-label="גרף אינטראקטיבי"></svg>
+        </div>
+        <div class="kpi-bar" id="kpiHost"></div>
+        <div id="extraBelowGraph"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- SCREEN 08: VISUAL GLOSSARY WITH MINI-GRAPHS -->
+  <section id="glossaryWrap" class="glossary-wrap">
+    <div class="glossary-toolbar">
+      <div class="search-box">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="glossarySearch" placeholder="חפש מושג (למשל: VMP(L), נקודת שבירה, סגירה, עודף צרכן, הפסד רווחה, טווח ארוך)..." />
+      </div>
+      <div class="filter-pills" id="glossaryFilters"></div>
+    </div>
+    <div class="glossary-grid" id="glossaryGrid"></div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // ICONS & SVG HELPERS (ZERO EMOJIS)
+    // =========================================================================
+    const ICONS = {
+      t1: '<path d="M3 3v18h18"/><path d="M7 17c4-1 8-5 10-10"/>',
+      t2: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>',
+      t3: '<path d="M3 3v18h18"/><path d="M7 15c2-4 5-6 9-10"/><path d="M7 9c3 6 7 6 12 0"/>',
+      t4: '<path d="M3 3v18h18"/><path d="M6 7l12 10"/>',
+      t5: '<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/>',
+      t6: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>',
+      t7: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+      t8: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+      up: '<polyline points="18 15 12 9 6 15"/>',
+      down: '<polyline points="6 9 12 15 18 9"/>',
+      zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      check: '<polyline points="20 6 9 17 4 12"/>'
+    };
+
+    function iconSvg(name, cls = 'icon icon-sm') {
+      return `<svg class="${cls}" viewBox="0 0 24 24">${ICONS[name] || ICONS.zap}</svg>`;
+    }
+
+    function el(tag, attrs = {}, text = null) {
+      const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (text !== null) n.textContent = text;
+      return n;
+    }
+
+    function drawPill(parent, x, y, text, bg, fg, border, bounds) {
+      const w = Math.max(54, text.length * 6.2 + 16);
+      const h = 20;
+      const cx = Math.max(bounds.left + w / 2 + 3, Math.min(bounds.w - bounds.right - w / 2 - 3, x));
+      const cy = Math.max(bounds.top + h / 2 + 3, Math.min(bounds.h - bounds.bottom - h / 2 - 3, y));
+      parent.appendChild(el('rect', { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 5, fill: bg, stroke: border, 'stroke-width': 1 }));
+      parent.appendChild(el('text', { x: cx, y: cy + 3.8, 'text-anchor': 'middle', fill: fg, 'font-size': '10.3', 'font-weight': '700' }, text));
+    }
+
+    function drawAxes(parent, bounds, xMax, yMax, xStep, yStep, xLabel, yLabel) {
+      const toX = x => bounds.left + (x / xMax) * (bounds.w - bounds.left - bounds.right);
+      const toY = y => bounds.h - bounds.bottom - (y / yMax) * (bounds.h - bounds.top - bounds.bottom);
+      for (let x = 0; x <= xMax + 1e-6; x += xStep) {
+        const sx = toX(x);
+        parent.appendChild(el('line', { x1: sx, y1: toY(0), x2: sx, y2: toY(yMax), stroke: x === 0 ? '#334155' : '#e2e8f0', 'stroke-width': x === 0 ? 1.8 : 1 }));
+        if (x > 0) parent.appendChild(el('text', { x: sx, y: toY(0) + 14, 'text-anchor': 'middle', fill: '#64748b', 'font-size': '10.3', 'font-weight': '600' }, Number.isInteger(x) ? String(x) : x.toFixed(1)));
+      }
+      for (let y = 0; y <= yMax + 1e-6; y += yStep) {
+        const sy = toY(y);
+        parent.appendChild(el('line', { x1: toX(0), y1: sy, x2: toX(xMax), y2: sy, stroke: y === 0 ? '#334155' : '#e2e8f0', 'stroke-width': y === 0 ? 1.8 : 1 }));
+        if (y > 0) parent.appendChild(el('text', { x: toX(0) - 7, y: sy + 3.5, 'text-anchor': 'end', fill: '#64748b', 'font-size': '10.3', 'font-weight': '600' }, Number.isInteger(y) ? String(y) : y.toFixed(1)));
+      }
+      parent.appendChild(el('text', { x: toX(0) - 7, y: toY(0) + 13, 'text-anchor': 'end', fill: '#475569', 'font-size': '10.3', 'font-weight': '700' }, '0'));
+      if (xLabel) parent.appendChild(el('text', { x: (toX(0) + toX(xMax)) / 2, y: bounds.h - 6, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': '11.5', 'font-weight': '800' }, xLabel));
+      if (yLabel) {
+        const cy = (toY(0) + toY(yMax)) / 2;
+        parent.appendChild(el('text', { x: 15, y: cy, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': '11.2', 'font-weight': '800', transform: `rotate(-90, 15, ${cy})` }, yLabel));
+      }
+      return { toX, toY };
+    }
+
+    function setShock3(what, moved, takeaway) {
+      const card = document.getElementById('shockCard');
+      document.getElementById('shockList').innerHTML = `
+        <li><strong>מה קרה?</strong> ${what}</li>
+        <li><strong>מה זז בגרף?</strong> ${moved}</li>
+        <li><strong>שורה תחתונה למבחן:</strong> ${takeaway}</li>`;
+      card.classList.remove('flash');
+      void card.offsetWidth;
+      card.classList.add('flash');
+      setTimeout(() => card.classList.remove('flash'), 550);
+    }
+
+    function setStoryOverlay(title, body, tone = 'info') {
+      const ov = document.getElementById('storyOverlay');
+      ov.classList.remove('tone-danger', 'tone-warn', 'tone-success', 'tone-purple');
+      if (tone !== 'info') ov.classList.add('tone-' + tone);
+      document.getElementById('storyOvTitle').textContent = title;
+      document.getElementById('storyOvBody').textContent = body;
+    }
+
+    function renderKpis(items) {
+      const host = document.getElementById('kpiHost');
+      host.style.gridTemplateColumns = `repeat(${items.length}, 1fr)`;
+      host.innerHTML = items.map(k => {
+        let deltaHtml = '';
+        if (k.delta !== undefined && k.delta !== null && isFinite(k.delta)) {
+          const d = k.delta;
+          if (Math.abs(d) < 0.01) deltaHtml = `<div class="kpi-delta delta-eq">ללא שינוי</div>`;
+          else if (d > 0) deltaHtml = `<div class="kpi-delta delta-up ltr">+${d.toFixed(k.dec ?? 1)}</div>`;
+          else deltaHtml = `<div class="kpi-delta delta-down ltr">${d.toFixed(k.dec ?? 1)}</div>`;
+        }
+        return `<div class="kpi-cell"><div class="kpi-label">${k.label}</div><div class="kpi-val ${k.ltr ? 'ltr' : ''}" style="${k.color ? 'color:' + k.color : ''}">${k.val}</div>${deltaHtml}</div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8 SCREENS DEFINITION
+    // =========================================================================
+    const STAGES = [
+      { id: 1, num: '01', title: 'עקומת התמורה ומסחר', sub: 'השקה, נקודת שבירה ומשולש סחר', tag: 'עקומת תמורה', icon: 't1' },
+      { id: 2, num: '02', title: 'הפירמה בשוק העבודה (L)', sub: 'VMP(L), VAP(L), סגירה ורווח תפעולי', tag: 'שוק העבודה', icon: 't2' },
+      { id: 3, num: '03', title: 'עלויות והיצע הפירמה (Q)', sub: 'MC(q), AVC(q), ATC(q) ומלבני רווח', tag: 'עלויות והיצע', icon: 't3' },
+      { id: 4, num: '04', title: 'צרכן וגמישות הביקוש', sub: 'גמישות הביקוש ופדיון כולל TR', tag: 'צרכן וגמישות', icon: 't4' },
+      { id: 5, num: '05', title: 'שיווי משקל, רווחה והתערבות ממשלה', sub: 'עודף צרכן, עודף יצרן, מס ופיקוח מחירים', tag: 'שוק וממשלה', icon: 't5' },
+      { id: 6, num: '06', title: 'סחר בינלאומי ועלויות הובלה', sub: 'מחיר עולמי Pw, ייצוא, ייבוא והובלה', tag: 'סחר בינלאומי', icon: 't6' },
+      { id: 7, num: '07', title: 'טווח קצר מול טווח ארוך מאוד (5 שלבים)', sub: 'כניסה ויציאה של פירמות (N)', tag: 'טווח קצר מול ארוך', icon: 't7' },
+      { id: 8, num: '08', title: 'מילון מושגים + מיני-גרפים', sub: '20 מושגים עם אינטואיציה ומיני-גרף', tag: 'מילון', icon: 't8' }
+    ];
+
+    let currentStage = 1;
+    function defaultStates() {
+      return {
+        1: { shape: 'concave', regime: 'open', consMode: 'fixedY', price: 8, fixedY: 85, ratioYX: 15, scaleX: 1, scaleY: 1, ghost: null },
+        2: { P: 10, W: 120, FC: 200, ghost: null },
+        3: { P: 26, FC: 32, wScale: 1.0, ghost: null },
+        4: { P: 60, mode: 'normal', ghost: null },
+        5: { policy: 'free', val: 20, dShift: 0, sShift: 0, ghost: null },
+        6: { pw: 35, C: 0, ghost: null },
+        7: { scenario: 'ad', step: 1, ghost: null }
+      };
+    }
+    const STATE = defaultStates();
+
+    // =========================================================================
+    // STAGE 01: עקומת התמורה ומסחר
+    // =========================================================================
+    function solve1(s) {
+      const xMax = 10 * s.scaleX, yMax = 100 * s.scaleY, p = s.price;
+      let xp = 0, yp = 0, mcX = 0, kink = null, title = '', body = '', tone = 'info';
+      if (s.shape === 'concave') {
+        if (s.regime === 'closed') {
+          xp = 0.55 * xMax; yp = yMax * (1 - Math.pow(xp / xMax, 2)); mcX = (2 * yMax * xp) / (xMax * xMax);
+          title = 'משק סגור'; body = 'אין סחר, לכן נקודת הייצור (P) ונקודת הצריכה (C) הן אותה נקודה.';
+        } else {
+          xp = Math.min(xMax, (p * xMax * xMax) / (2 * yMax));
+          yp = Math.max(0, yMax * (1 - Math.pow(xp / xMax, 2)));
+          mcX = (2 * yMax * xp) / (xMax * xMax);
+          title = 'התמחות חלקית (נקודת השקה)'; body = `מייצרים היכן ש-MC(x) = P(x)/P(y) = ${p.toFixed(1)}, וצורכים על קו המחיר האדום.`; tone = 'success';
+        }
+      } else if (s.shape === 'linear') {
+        const slope = yMax / xMax; mcX = slope;
+        if (s.regime === 'closed') {
+          xp = 0.5 * xMax; yp = 0.5 * yMax; title = 'משק סגור — קו ישר'; body = `עלות אלטרנטיבית קבועה (${slope.toFixed(1)}) ואין סחר.`;
+        } else if (p > slope) {
+          xp = xMax; yp = 0; title = 'התמחות מלאה ב-X'; body = `העלות בבית (${slope.toFixed(1)}) זולה מהעולם (${p.toFixed(1)}), לכן מייצרים רק X בפינה.`; tone = 'success';
+        } else if (p < slope) {
+          xp = 0; yp = yMax; title = 'התמחות מלאה ב-Y'; body = `העלות בבית (${slope.toFixed(1)}) יקרה מהעולם (${p.toFixed(1)}), לכן מייצרים רק Y בפינה.`; tone = 'success';
+        } else {
+          xp = 0.5 * xMax; yp = 0.5 * yMax; title = 'אדישות בייצור'; body = 'המחיר העולמי שווה בדיוק לעלות בבית.'; tone = 'warn';
+        }
+      } else {
+        const kx = 6 * s.scaleX, ky = 70 * s.scaleY; kink = [kx, ky];
+        const m1 = (yMax - ky) / kx, m2 = ky / (xMax - kx);
+        if (s.regime === 'closed') {
+          xp = kx; yp = ky; mcX = (m1 + m2) / 2; title = 'משק סגור — קו שבור'; body = 'בנקודת השבירה כל קבוצה מתמחה במוצר שזול לה.';
+        } else if (p < m1) {
+          xp = 0; yp = yMax; mcX = m1; title = 'שתי הקבוצות מייצרות רק Y'; body = 'המחיר העולמי נמוך מעלות ייצור X של שתי הקבוצות.'; tone = 'success';
+        } else if (p <= m2) {
+          xp = kx; yp = ky; mcX = p; title = 'ייצור בנקודת השבירה'; body = 'המחיר העולמי בין שני השיפועים — כל קבוצה מתמחה ביתרון היחסי שלה.'; tone = 'success';
+        } else {
+          xp = xMax; yp = 0; mcX = m2; title = 'שתי הקבוצות מייצרות רק X'; body = 'המחיר העולמי גבוה מעלות ייצור X של שתי הקבוצות.'; tone = 'success';
+        }
+      }
+      const yInt = yp + p * xp, xInt = p > 0 ? yInt / p : xMax;
+      let xc = xp, yc = yp;
+      if (s.regime === 'open') {
+        if (s.consMode === 'fixedY') {
+          if (s.fixedY > yInt) { yc = yInt; xc = 0; title = 'צריכת Y חורגת מהתקציב'; body = 'הצריכה נחסמה ב-X=0 כי Y הקבוע גבוה ממקסימום קו המחיר.'; tone = 'warn'; }
+          else { yc = s.fixedY; xc = Math.max(0, (yInt - yc) / p); }
+        } else if (s.consMode === 'ratio') { xc = yInt / (s.ratioYX + p); yc = s.ratioYX * xc; }
+        else { xc = 0.5 * xInt; yc = 0.5 * yInt; }
+      }
+      return { xMax, yMax, p, xp, yp, xc, yc, yInt, xInt, mcX, kink, title, body, tone };
+    }
+
+    function buildControls1() {
+      const s = STATE[1], closed = s.regime === 'closed';
+      const disY = closed || s.consMode !== 'fixedY', disR = closed || s.consMode !== 'ratio';
+      document.getElementById('controlsHost').innerHTML = `
+        <div class="grid-3" style="margin-bottom:6px;">
+          <button class="btn ${s.shape==='concave'?'active-blue':''}" data-a="shape" data-v="concave">עקומה קעורה</button>
+          <button class="btn ${s.shape==='linear'?'active-blue':''}" data-a="shape" data-v="linear">קו ישר</button>
+          <button class="btn ${s.shape==='kinked'?'active-blue':''}" data-a="shape" data-v="kinked">קו שבור (2 קבוצות)</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <button class="btn ${!closed?'active-emerald':''}" data-a="regime" data-v="open">משק פתוח לסחר</button>
+          <button class="btn ${closed?'active-emerald':''}" data-a="regime" data-v="closed">משק סגור</button>
+        </div>
+        <div class="grid-3" style="margin-bottom:6px;">
+          <button class="btn ${s.consMode==='fixedY'?'active-purple':''}" data-a="consMode" data-v="fixedY" ${closed?'disabled':''}>צריכת Y קבועה</button>
+          <button class="btn ${s.consMode==='ratio'?'active-purple':''}" data-a="consMode" data-v="ratio" ${closed?'disabled':''}>יחס קבוע Y/X</button>
+          <button class="btn ${s.consMode==='free'?'active-purple':''}" data-a="consMode" data-v="free" ${closed?'disabled':''}>בחירה חופשית</button>
+        </div>
+        <div class="slider-group">
+          <div class="slider-block ${closed?'is-disabled':''}">
+            <div class="slider-label-row"><span>מחיר עולמי (<span class="ltr">P(x)/P(y)</span>)</span>${closed?'<span class="disabled-tag">מושבת במשק סגור</span>':''}<span class="val-pill ltr" id="s1pV">${s.price.toFixed(1)}</span></div>
+            <input type="range" class="range-red" id="s1p" min="2" max="20" step="0.5" value="${s.price}" ${closed?'disabled':''} />
+          </div>
+          <div class="slider-block ${disY?'is-disabled':''}">
+            <div class="slider-label-row"><span>צריכת Y קבועה</span>${disY?'<span class="disabled-tag">לא פעיל במצב זה</span>':''}<span class="val-pill ltr" id="s1yV">${s.fixedY}</span></div>
+            <input type="range" class="range-purple" id="s1y" min="15" max="130" step="5" value="${s.fixedY}" ${disY?'disabled':''} />
+          </div>
+          <div class="slider-block ${disR?'is-disabled':''}">
+            <div class="slider-label-row"><span>יחס צריכה (<span class="ltr">Y/X</span>)</span>${disR?'<span class="disabled-tag">לא פעיל במצב זה</span>':''}<span class="val-pill ltr" id="s1rV">1:${s.ratioYX}</span></div>
+            <input type="range" class="range-purple" id="s1r" min="4" max="30" step="1" value="${s.ratioYX}" ${disR?'disabled':''} />
+          </div>
+        </div>`;
+
+      document.querySelectorAll('#controlsHost [data-a]').forEach(b => b.onclick = () => {
+        if (b.dataset.a === 'shape' || b.dataset.a === 'regime') s.ghost = null;
+        s[b.dataset.a] = b.dataset.v;
+        setShock3('שינית הגדרה במודל.', 'הגרף והפקדים הסתנכרנו אוטומטית.', 'בקו ישר מתמחים בפינה; בעקומה קעורה עוצרים בנקודת ההשקה.');
+        renderStage(true);
+      });
+      document.getElementById('s1p').oninput = e => { s.price = +e.target.value; document.getElementById('s1pV').textContent = s.price.toFixed(1); setShock3(`המחיר היחסי P(x)/P(y) שונה ל-${s.price.toFixed(1)}.`, 'שיפוע קו המחיר האדום השתנה ונקודת הייצור (P) זזה.', 'עלייה ב-P(x)/P(y) הופכת את קו המחיר לתלול יותר ומגדילה ייצור X.'); renderStage(false); };
+      document.getElementById('s1y').oninput = e => { s.fixedY = +e.target.value; document.getElementById('s1yV').textContent = s.fixedY; setShock3(`צריכת Y הקבועה שונתה ל-${s.fixedY}.`, 'הקו הסגול זז למעלה/למטה ושינה את משולש הסחר.', 'ייבוא Y שווה לצריכת Y פחות ייצור Y.'); renderStage(false); };
+      document.getElementById('s1r').oninput = e => { s.ratioYX = +e.target.value; document.getElementById('s1rV').textContent = '1:' + s.ratioYX; setShock3(`יחס הצריכה שונה ל-1:${s.ratioYX}.`, 'קרן הצריכה מראשית הצירים זזה ושינתה את נקודת הצריכה (C).', 'נקודת הצריכה תמיד על קו המחיר האדום.'); renderStage(false); };
+
+      document.getElementById('shocksHost').innerHTML = `
+        <button class="btn btn-shock btn-shock-red" data-sk="pxUp">${iconSvg('up')} P(x) עולה</button>
+        <button class="btn btn-shock" data-sk="pxDown">${iconSvg('down')} P(x) יורד</button>
+        <button class="btn btn-shock btn-shock-blue" data-sk="tx">${iconSvg('zap')} שיפור טכנולוגי ב-X</button>
+        <button class="btn btn-shock btn-shock-blue" data-sk="ty">${iconSvg('zap')} שיפור טכנולוגי ב-Y</button>`;
+      document.querySelectorAll('#shocksHost [data-sk]').forEach(b => b.onclick = () => {
+        const k = b.dataset.sk;
+        if (k === 'pxUp') { s.regime = 'open'; s.price = Math.min(20, +(s.price + 3).toFixed(1)); setShock3('המחיר העולמי של X עלה.', 'קו המחיר האדום נהיה תלול יותר ונקודת הייצור P גלשה ימינה ולמטה.', 'בעקומה קעורה: ייצור X גדל, ייצור Y קטן, ו-MC(y) יורד.'); }
+        if (k === 'pxDown') { s.regime = 'open'; s.price = Math.max(2, +(s.price - 3).toFixed(1)); setShock3('המחיר העולמי של X ירד.', 'קו המחיר האדום נהיה שטוח יותר ונקודת הייצור P זזה שמאלה ולמעלה.', 'ייצור X קטן וייצור Y גדל.'); }
+        if (k === 'tx') { s.scaleX = Math.min(1.5, +(s.scaleX + 0.15).toFixed(2)); setShock3('חל שיפור טכנולוגי בייצור X בלבד.', 'עקומת התמורה נמתחה ימינה בציר X בלבד (ציר Y קבוע).', 'העלות האלטרנטיבית של X ירדה והמשק יכול לייצר יותר X.'); }
+        if (k === 'ty') { s.scaleY = Math.min(1.4, +(s.scaleY + 0.15).toFixed(2)); setShock3('חל שיפור טכנולוגי בייצור Y בלבד.', 'עקומת התמורה נמתחה למעלה בציר Y בלבד (ציר X קבוע).', 'מקסימום Y גדל ומקסימום X נשאר ללא שינוי.'); }
+        renderStage(true);
+      });
+    }
+
+    function drawStage1(svg) {
+      const s = STATE[1], r = solve1(s), gr = s.ghost ? solve1(s.ghost) : null;
+      const B = { w: 700, h: 440, left: 56, right: 22, top: 20, bottom: 40 };
+      const { toX, toY } = drawAxes(svg, B, 16, 150, 2, 25, 'מוצר X', 'מוצר Y');
+      const getPts = st => {
+        const xm = 10 * st.scaleX, ym = 100 * st.scaleY;
+        if (st.shape === 'linear') return [[0, ym], [xm, 0]];
+        if (st.shape === 'kinked') return [[0, ym], [6 * st.scaleX, 70 * st.scaleY], [xm, 0]];
+        const arr = []; for (let i = 0; i <= 60; i++) { const x = (xm * i) / 60; arr.push([x, Math.max(0, ym * (1 - Math.pow(x / xm, 2)))]); } return arr;
+      };
+      const drawPrice = (yInt, xInt, p, attrs) => {
+        let x0 = 0, y0 = yInt; if (y0 > 150) { y0 = 150; x0 = (yInt - 150) / p; }
+        let x1 = xInt, y1 = 0; if (x1 > 16) { x1 = 16; y1 = yInt - p * 16; }
+        if (x0 <= 16 && y1 <= 150 && x1 >= 0) svg.appendChild(el('line', { x1: toX(x0), y1: toY(y0), x2: toX(x1), y2: toY(y1), ...attrs }));
+      };
+      if (s.ghost) {
+        const gp = getPts(s.ghost).map((pt, i) => `${i ? 'L' : 'M'} ${toX(pt[0])} ${toY(pt[1])}`).join(' ');
+        svg.appendChild(el('path', { d: gp, fill: 'none', stroke: '#94a3b8', 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+        if (s.ghost.regime === 'open') drawPrice(gr.yInt, gr.xInt, gr.p, { stroke: '#cbd5e1', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' });
+      }
+      const d = getPts(s).map((pt, i) => `${i ? 'L' : 'M'} ${toX(pt[0])} ${toY(pt[1])}`).join(' ');
+      svg.appendChild(el('path', { d: `${d} L ${toX(0)} ${toY(0)} Z`, fill: '#dbeafe', 'fill-opacity': '0.35' }));
+      svg.appendChild(el('path', { d, fill: 'none', stroke: '#1d4ed8', 'stroke-width': 3 }));
+      if (r.kink) {
+        svg.appendChild(el('circle', { cx: toX(r.kink[0]), cy: toY(r.kink[1]), r: 5, fill: '#fff', stroke: '#1d4ed8', 'stroke-width': 2.5 }));
+        drawPill(svg, toX(r.kink[0]) + 46, toY(r.kink[1]) - 15, 'נקודת שבירה', '#eff6ff', '#1d4ed8', '#93c5fd', B);
+      }
+      if (s.regime === 'open') {
+        drawPrice(r.yInt, r.xInt, r.p, { stroke: '#dc2626', 'stroke-width': 2.2, 'stroke-dasharray': '7 5' });
+        if (s.consMode === 'fixedY') svg.appendChild(el('line', { x1: toX(0), y1: toY(Math.min(150, s.fixedY)), x2: toX(16), y2: toY(Math.min(150, s.fixedY)), stroke: '#9333ea', 'stroke-width': 1.4, 'stroke-dasharray': '3 4' }));
+        else if (s.consMode === 'ratio') { const rx = Math.min(16, 150 / s.ratioYX); svg.appendChild(el('line', { x1: toX(0), y1: toY(0), x2: toX(rx), y2: toY(rx * s.ratioYX), stroke: '#9333ea', 'stroke-width': 1.4, 'stroke-dasharray': '3 4' })); }
+      }
+      const sxP = toX(r.xp), syP = toY(r.yp), sxC = toX(r.xc), syC = toY(r.yc), dX = r.xp - r.xc, dY = r.yc - r.yp;
+      if (s.regime === 'open' && (Math.abs(dX) > 0.08 || Math.abs(dY) > 0.3)) {
+        svg.appendChild(el('line', { x1: sxP, y1: syP, x2: sxC, y2: syP, stroke: dX > 0 ? '#059669' : '#dc2626', 'stroke-width': 3 }));
+        svg.appendChild(el('line', { x1: sxC, y1: syP, x2: sxC, y2: syC, stroke: dY > 0 ? '#dc2626' : '#059669', 'stroke-width': 3 }));
+        drawPill(svg, (sxP + sxC) / 2, syP + (syC < syP ? 15 : -15), (dX > 0 ? 'ייצוא X: ' : 'ייבוא X: ') + Math.abs(dX).toFixed(1), dX > 0 ? '#ecfdf5' : '#fef2f2', dX > 0 ? '#065f46' : '#991b1b', dX > 0 ? '#6ee7b7' : '#fca5a5', B);
+        drawPill(svg, sxC + (sxC < sxP ? -50 : 50), (syP + syC) / 2, (dY > 0 ? 'ייבוא Y: ' : 'ייצוא Y: ') + Math.abs(dY).toFixed(1), dY > 0 ? '#fef2f2' : '#ecfdf5', dY > 0 ? '#991b1b' : '#065f46', dY > 0 ? '#fca5a5' : '#6ee7b7', B);
+      }
+      svg.appendChild(el('circle', { cx: sxP, cy: syP, r: 6, fill: '#059669', stroke: '#fff', 'stroke-width': 2 }));
+      drawPill(svg, sxP + 36, syP - 16, s.regime === 'closed' ? 'ייצור = צריכה' : 'ייצור (P)', '#ecfdf5', '#065f46', '#6ee7b7', B);
+      if (s.regime === 'open') {
+        svg.appendChild(el('circle', { cx: sxC, cy: syC, r: 6, fill: '#7e22ce', stroke: '#fff', 'stroke-width': 2 }));
+        drawPill(svg, sxC - 34, syC - 16, 'צריכה (C)', '#faf5ff', '#6b21a8', '#d8b4fe', B);
+      }
+      document.getElementById('legendHost').innerHTML = `
+        <span class="legend-item"><span class="sw-line" style="background:#1d4ed8;"></span>עקומת תמורה</span>
+        <span class="legend-item"><span class="sw-dash"></span>קו מחיר עולמי</span>
+        <span class="legend-item"><span class="sw-dot" style="background:#059669;"></span>נקודת ייצור (P)</span>
+        <span class="legend-item"><span class="sw-dot" style="background:#7e22ce;"></span>נקודת צריכה (C)</span>`;
+      setStoryOverlay(r.title, r.body, r.tone);
+      renderKpis([
+        { label: 'ייצור (P)', val: `(${r.xp.toFixed(1)}, ${r.yp.toFixed(1)})`, ltr: true, color: '#059669' },
+        { label: 'צריכה (C)', val: `(${r.xc.toFixed(1)}, ${r.yc.toFixed(1)})`, ltr: true, color: '#7e22ce' },
+        { label: dX >= 0 ? 'ייצוא X' : 'ייבוא X', val: Math.abs(dX).toFixed(1), ltr: true, color: dX >= 0 ? '#059669' : '#dc2626', delta: gr ? Math.abs(dX) - Math.abs(gr.xp - gr.xc) : null },
+        { label: dY >= 0 ? 'ייבוא Y' : 'ייצוא Y', val: Math.abs(dY).toFixed(1), ltr: true, color: dY >= 0 ? '#dc2626' : '#059669', delta: gr ? Math.abs(dY) - Math.abs(gr.yc - gr.yp) : null },
+        { label: 'עלות שולית MC(x)', val: `${r.mcX.toFixed(1)} Y`, ltr: true, color: '#1d4ed8' }
+      ]);
+    }
+
+    // =========================================================================
+    // STAGE 02: הפירמה בשוק העבודה (L)
+    // =========================================================================
+    function solve2(s) {
+      const maxVap = 21 * s.P, shut = s.W > maxVap + 1e-6;
+      let L = 0;
+      if (!shut) L = Math.max(3, Math.min(4.828, 2 + Math.sqrt(Math.max(0, 8 - s.W / (3 * s.P)))));
+      const tp = L > 0 ? 12 * L + 6 * L * L - L * L * L : 0;
+      const vap = L > 0 ? s.P * (12 + 6 * L - L * L) : 0;
+      const wages = s.W * L, tr = s.P * tp, op = tr - wages, tot = op - s.FC;
+      return { maxVap, shut, L, tp, vap, wages, tr, op, tot };
+    }
+
+    function buildControls2() {
+      const s = STATE[2];
+      document.getElementById('controlsHost').innerHTML = `
+        <div class="slider-group" style="margin-top:0;">
+          <div class="slider-block"><div class="slider-label-row"><span>שכר עובד (<span class="ltr">W</span>)</span><span class="val-pill ltr" id="s2wV">${s.W} ₪</span></div><input type="range" class="range-red" id="s2w" min="20" max="280" step="5" value="${s.W}" /></div>
+          <div class="slider-block"><div class="slider-label-row"><span>מחיר המוצר (<span class="ltr">P</span>)</span><span class="val-pill ltr" id="s2pV">${s.P} ₪</span></div><input type="range" id="s2p" min="5" max="18" step="1" value="${s.P}" /></div>
+          <div class="slider-block"><div class="slider-label-row"><span>עלות קבועה (<span class="ltr">FC</span>)</span><span class="val-pill ltr" id="s2fcV">${s.FC} ₪</span></div><input type="range" class="range-purple" id="s2fc" min="0" max="600" step="20" value="${s.FC}" /></div>
+        </div>`;
+      document.getElementById('s2w').oninput = e => { s.W = +e.target.value; document.getElementById('s2wV').textContent = s.W + ' ₪'; setShock3(`השכר W שונה ל-${s.W} ₪.`, 'קו השכר האופקי זז על גבי עקומת הביקוש לעובדים.', 'אם W > max VAP(L) המפעל סוגר מיד (L=0).'); renderStage(false); };
+      document.getElementById('s2p').oninput = e => { s.P = +e.target.value; document.getElementById('s2pV').textContent = s.P + ' ₪'; setShock3(`מחיר המוצר P שונה ל-${s.P} ₪.`, 'שתי העקומות VMP(L) ו-VAP(L) זזו יחד.', 'עליית P מגדילה תעסוקה ומעלה את גבול הסגירה.'); renderStage(false); };
+      document.getElementById('s2fc').oninput = e => { s.FC = +e.target.value; document.getElementById('s2fcV').textContent = s.FC + ' ₪'; setShock3(`העלות הקבועה FC שונתה ל-${s.FC} ₪.`, 'שום עקומה בגרף לא זזה! L* נשאר בדיוק אותו דבר.', 'בטווח הקצר FC לא משפיעה על כמות העובדים, רק על הרווח הכולל π.'); renderStage(false); };
+
+      document.getElementById('shocksHost').innerHTML = `
+        <button class="btn btn-shock btn-shock-red" data-sk="wUp">${iconSvg('up')} שכר W עולה</button>
+        <button class="btn btn-shock btn-shock-blue" data-sk="pUp">${iconSvg('up')} מחיר P עולה</button>
+        <button class="btn btn-shock" data-sk="fcUp">${iconSvg('alert')} עלות קבועה FC עולה</button>
+        <button class="btn btn-shock btn-shock-red" data-sk="shut">${iconSvg('down')} קפיצה לסגירה</button>`;
+      document.querySelectorAll('#shocksHost [data-sk]').forEach(b => b.onclick = () => {
+        const k = b.dataset.sk;
+        if (k === 'wUp') { s.W = Math.min(280, s.W + 30); setShock3('השכר W עלה.', 'קו השכר עלה ויש תנועה שמאלה על עקומת הביקוש לעובדים.', 'מעסיקים פחות עובדים והרווח התפעולי יורד.'); }
+        if (k === 'pUp') { s.P = Math.min(18, s.P + 3); setShock3('מחיר המוצר P עלה.', 'גם VMP(L) וגם VAP(L) קפצו למעלה.', 'מעסיקים יותר עובדים וגבול הסגירה עולה.'); }
+        if (k === 'fcUp') { s.FC = Math.min(600, s.FC + 120); setShock3('העלות הקבועה FC עלתה.', 'הגרף וכמות העובדים L* לא זזים בכלל!', 'מלכודת בוחן קלאסית: FC משנה רק את הרווח הכולל π, לא את L*.'); }
+        if (k === 'shut') { s.W = Math.min(280, Math.round(21 * s.P + 15)); setShock3('השכר W עלה מעל שיא VAP(L).', 'קו השכר עבר מעל הקו האדום המקווקו של גבול הסגירה.', 'בממוצע מפסידים על המשכורות — סוגרים מיד (L=0).'); }
+        renderStage(true);
+      });
+    }
+
+    function drawStage2(svg) {
+      const s = STATE[2], r = solve2(s), gr = s.ghost ? solve2(s.ghost) : null;
+      const yMax = Math.max(300, Math.ceil((25 * s.P) / 50) * 50 + 40);
+      const B = { w: 700, h: 440, left: 56, right: 22, top: 20, bottom: 40 };
+      const { toX, toY } = drawAxes(svg, B, 5.2, yMax, 1, 50, 'מספר עובדים (L)', 'שקלים (W, VMP(L), VAP(L))');
+      const pathFn = (fn, x0, x1) => { let d = ''; for (let i = 0; i <= 50; i++) { const x = x0 + ((x1 - x0) * i) / 50; d += `${i ? 'L' : 'M'} ${toX(x)} ${toY(Math.max(0, fn(x)))} `; } return d; };
+      const fnVmp = x => s.P * (12 + 12 * x - 3 * x * x), fnVap = x => s.P * (12 + 6 * x - x * x);
+
+      if (s.ghost) {
+        svg.appendChild(el('path', { d: pathFn(x => s.ghost.P * (12 + 12 * x - 3 * x * x), 0, 4.828), fill: 'none', stroke: '#94a3b8', 'stroke-width': 1.8, 'stroke-dasharray': '5 4' }));
+      }
+      if (!r.shut && r.L > 0) {
+        const wX = toX(r.L) - toX(0);
+        svg.appendChild(el('rect', { x: toX(0), y: toY(s.W), width: wX, height: toY(0) - toY(s.W), fill: '#fee2e2', 'fill-opacity': '0.72', stroke: '#fca5a5' }));
+        if (r.vap > s.W) {
+          svg.appendChild(el('rect', { x: toX(0), y: toY(r.vap), width: wX, height: toY(s.W) - toY(r.vap), fill: '#dcfce7', 'fill-opacity': '0.82', stroke: '#86efac' }));
+          if (toY(s.W) - toY(r.vap) > 18) svg.appendChild(el('text', { x: toX(r.L / 2), y: (toY(r.vap) + toY(s.W)) / 2 + 4, 'text-anchor': 'middle', fill: '#065f46', 'font-size': '11', 'font-weight': '800' }, `רווח תפעולי: ${Math.round(r.op)} ₪`));
+        }
+        if (toY(0) - toY(s.W) > 18) svg.appendChild(el('text', { x: toX(r.L / 2), y: (toY(0) + toY(s.W)) / 2 + 4, 'text-anchor': 'middle', fill: '#991b1b', 'font-size': '11', 'font-weight': '800' }, `סך משכורות (W·L): ${Math.round(r.wages)} ₪`));
+      }
+      svg.appendChild(el('path', { d: pathFn(fnVmp, 0, 3), fill: 'none', stroke: '#93c5fd', 'stroke-width': 2.2, 'stroke-dasharray': '6 4' }));
+      svg.appendChild(el('path', { d: pathFn(fnVmp, 3, 4.828), fill: 'none', stroke: '#1d4ed8', 'stroke-width': 3.5 }));
+      svg.appendChild(el('path', { d: pathFn(fnVap, 0, 4.828), fill: 'none', stroke: '#059669', 'stroke-width': 2.6 }));
+      svg.appendChild(el('line', { x1: toX(0), y1: toY(r.maxVap), x2: toX(5.2), y2: toY(r.maxVap), stroke: '#dc2626', 'stroke-width': 1.7, 'stroke-dasharray': '4 4' }));
+      drawPill(svg, toX(1.35), toY(r.maxVap) - 13, `גבול סגירה max VAP(L) = ${Math.round(r.maxVap)}`, '#fef2f2', '#b91c1c', '#fca5a5', B);
+      const syW = toY(Math.min(yMax, s.W));
+      svg.appendChild(el('line', { x1: toX(0), y1: syW, x2: toX(5.2), y2: syW, stroke: '#0f172a', 'stroke-width': 2.2 }));
+      drawPill(svg, toX(4.5), syW - 12, `שכר W = ${s.W}`, '#f1f5f9', '#0f172a', '#94a3b8', B);
+
+      if (r.shut) {
+        svg.appendChild(el('rect', { x: 185, y: 185, width: 330, height: 42, rx: 10, fill: '#fef2f2', stroke: '#dc2626', 'stroke-width': 2 }));
+        svg.appendChild(el('text', { x: 350, y: 211, 'text-anchor': 'middle', fill: '#991b1b', 'font-size': '13.5', 'font-weight': '800' }, 'העסק נסגר בטווח הקצר (L = 0)'));
+      } else {
+        svg.appendChild(el('line', { x1: toX(r.L), y1: toY(r.vap), x2: toX(r.L), y2: toY(0), stroke: '#334155', 'stroke-width': 1.2, 'stroke-dasharray': '3 3' }));
+        svg.appendChild(el('circle', { cx: toX(r.L), cy: toY(s.W), r: 6, fill: '#1d4ed8', stroke: '#fff', 'stroke-width': 2 }));
+      }
+      document.getElementById('legendHost').innerHTML = `
+        <span class="legend-item"><span class="sw-line" style="background:#1d4ed8;"></span>ביקוש לעובדים VMP(L)</span>
+        <span class="legend-item"><span class="sw-line" style="background:#059669;"></span>ערך ממוצע VAP(L)</span>
+        <span class="legend-item"><span class="sw-dash"></span>גבול סגירה</span>`;
+      if (r.shut) setStoryOverlay('העסק נסגר בטווח הקצר (L = 0)', `השכר (${s.W} ₪) גבוה מהשיא של VAP(L) (${Math.round(r.maxVap)} ₪).`, 'danger');
+      else setStoryOverlay('המפעל פתוח ומעסיק עובדים', `שוכרים ${r.L.toFixed(2)} עובדים היכן ש-W = VMP(L), עם רווח תפעולי ${Math.round(r.op)} ₪.`, r.tot >= 0 ? 'success' : 'warn');
+      renderKpis([
+        { label: 'עובדים (L*)', val: r.L.toFixed(2), ltr: true, color: '#1d4ed8', delta: gr ? r.L - gr.L : null, dec: 2 },
+        { label: 'תפוקה TP(L)', val: r.tp.toFixed(1), ltr: true, delta: gr ? r.tp - gr.tp : null },
+        { label: 'רווח תפעולי', val: `${Math.round(r.op)} ₪`, ltr: true, color: '#059669', delta: gr ? r.op - gr.op : null, dec: 0 },
+        { label: 'רווח כולל (π)', val: `${Math.round(r.tot)} ₪`, ltr: true, color: r.tot >= 0 ? '#059669' : '#dc2626', delta: gr ? r.tot - gr.tot : null, dec: 0 },
+        { label: 'סטטוס', val: r.shut ? 'סגור (L=0)' : 'פתוח', color: r.shut ? '#dc2626' : '#059669' }
+      ]);
+    }
+
+    // =========================================================================
+    // STAGE 03: עלויות והיצע הפירמה (Q)
+    // =========================================================================
+    function solve3(s) {
+      const w = s.wScale;
+      const mc = q => w * (3 * q * q - 12 * q + 15), avc = q => w * (q * q - 6 * q + 15), atc = q => avc(q) + s.FC / q;
+      const minAvcQ = 3, minAvcP = avc(3);
+      let minAtcQ = 4, minAtcP = atc(4);
+      for (let q = 1; q <= 6; q += 0.02) { const v = atc(q); if (v < minAtcP) { minAtcP = v; minAtcQ = q; } }
+      const shut = s.P < minAvcP - 1e-6;
+      const Q = shut ? 0 : Math.max(3, Math.min(5.8, 2 + Math.sqrt(Math.max(0, 4 - (15 - s.P / w) / 3))));
+      const tr = s.P * Q, tvc = Q > 0 ? avc(Q) * Q : 0, op = tr - tvc, tot = op - s.FC;
+      return { mc, avc, atc, minAvcQ, minAvcP, minAtcQ, minAtcP, shut, Q, tr, tvc, op, tot };
+    }
+
+    function buildControls3() {
+      const s = STATE[3];
+      document.getElementById('controlsHost').innerHTML = `
+        <div class="slider-group" style="margin-top:0;">
+          <div class="slider-block"><div class="slider-label-row"><span>מחיר השוק (<span class="ltr">P</span>)</span><span class="val-pill ltr" id="s3pV">${s.P} ₪</span></div><input type="range" class="range-red" id="s3p" min="2" max="42" step="1" value="${s.P}" /></div>
+          <div class="slider-block"><div class="slider-label-row"><span>עלות קבועה (<span class="ltr">FC</span>)</span><span class="val-pill ltr" id="s3fcV">${s.FC} ₪</span></div><input type="range" class="range-purple" id="s3fc" min="8" max="72" step="4" value="${s.FC}" /></div>
+          <div class="slider-block"><div class="slider-label-row"><span>עלות ייצור משתנה</span><span class="val-pill ltr" id="s3wV">×${s.wScale.toFixed(2)}</span></div><input type="range" id="s3w" min="0.7" max="1.6" step="0.05" value="${s.wScale}" /></div>
+        </div>`;
+      document.getElementById('s3p').oninput = e => { s.P = +e.target.value; document.getElementById('s3pV').textContent = s.P + ' ₪'; setShock3(`מחיר השוק שונה ל-${s.P} ₪.`, 'קו המחיר זז על גבי עקומת ההיצע MC(q).', 'מייצרים היכן ש-P = MC(q) כל עוד P ≥ min AVC.'); renderStage(false); };
+      document.getElementById('s3fc').oninput = e => { s.FC = +e.target.value; document.getElementById('s3fcV').textContent = s.FC + ' ₪'; setShock3(`העלות הקבועה FC שונתה ל-${s.FC} ₪.`, 'רק עקומת ATC(q) זזה! MC(q) ו-AVC(q) לא זזות.', 'בטווח הקצר FC לא משנה את הכמות Q* ולא את נקודת הסגירה.'); renderStage(false); };
+      document.getElementById('s3w').oninput = e => { s.wScale = +e.target.value; document.getElementById('s3wV').textContent = '×' + s.wScale.toFixed(2); setShock3('העלות המשתנה השתנתה.', 'כל 3 העקומות MC(q), AVC(q), ATC(q) זזו יחד.', 'עלייה בעלות משתנה מקטינה היצע ומעלה את נקודת הסגירה.'); renderStage(false); };
+
+      document.getElementById('shocksHost').innerHTML = `
+        <button class="btn btn-shock btn-shock-blue" data-sk="prof">${iconSvg('up')} מחיר P עולה (רווח)</button>
+        <button class="btn btn-shock" data-sk="loss">${iconSvg('alert')} מחיר בין AVC ל-ATC</button>
+        <button class="btn btn-shock btn-shock-red" data-sk="shut">${iconSvg('down')} מחיר מתחת ל-min AVC</button>
+        <button class="btn btn-shock" data-sk="fcUp">${iconSvg('zap')} עלות קבועה FC עולה</button>`;
+      document.querySelectorAll('#shocksHost [data-sk]').forEach(b => b.onclick = () => {
+        const k = b.dataset.sk, r = solve3(s);
+        if (k === 'prof') { s.P = 30; setShock3('מחיר השוק עלה מעל ATC.', 'המלבן הירוק של הרווח הכלכלי גדל.', 'כאשר P > ATC הפירמה מרוויחה רווח כלכלי חיובי.'); }
+        if (k === 'loss') { s.P = Math.round((r.minAvcP + r.minAtcP) / 2); setShock3('המחיר ירד אל בין AVC ל-ATC.', 'יש הפסד כלכלי (אדום), אבל יש רווח תפעולי חיובי (ירוק).', 'ממשיכים לעבוד בטווח הקצר כי הרווח התפעולי מכסה חלק מ-FC.'); }
+        if (k === 'shut') { s.P = Math.max(2, Math.floor(r.minAvcP - 2)); setShock3('המחיר ירד מתחת למינימום של AVC.', 'קו המחיר נמצא מתחת לנקודת הסגירה האדומה.', 'סוגרים מיד (Q = 0) ומפסידים רק את FC.'); }
+        if (k === 'fcUp') { s.FC = Math.min(72, s.FC + 16); setShock3('העלות הקבועה FC עלתה.', 'רק עקומת ATC(q) עלתה! MC(q) ו-AVC(q) נשארו במקום.', 'בטווח הקצר כמות הייצור Q* לא משתנה.'); }
+        renderStage(true);
+      });
+    }
+
+    function drawStage3(svg) {
+      const s = STATE[3], r = solve3(s), gr = s.ghost ? solve3(s.ghost) : null;
+      const B = { w: 700, h: 440, left: 56, right: 22, top: 20, bottom: 40 };
+      const { toX, toY } = drawAxes(svg, B, 6, 45, 1, 5, 'כמות ייצור (q)', 'שקלים (P, MC(q), AVC(q), ATC(q))');
+      const pathFn = (fn, q0, q1) => { let d = ''; for (let i = 0; i <= 60; i++) { const q = q0 + ((q1 - q0) * i) / 60, y = fn(q); if (y <= 46) d += `${d ? 'L' : 'M'} ${toX(q)} ${toY(y)} `; } return d; };
+      if (s.ghost) svg.appendChild(el('path', { d: pathFn(gr.atc, 0.9, 5.8), fill: 'none', stroke: '#cbd5e1', 'stroke-width': 1.6, 'stroke-dasharray': '4 4' }));
+
+      if (!r.shut && r.Q > 0) {
+        const wQ = toX(r.Q) - toX(0), avcQ = r.avc(r.Q), atcQ = r.atc(r.Q);
+        if (s.P >= atcQ - 0.15) {
+          svg.appendChild(el('rect', { x: toX(0), y: toY(avcQ), width: wQ, height: toY(0) - toY(avcQ), fill: '#fee2e2', 'fill-opacity': '0.65', stroke: '#fca5a5' }));
+          svg.appendChild(el('rect', { x: toX(0), y: toY(atcQ), width: wQ, height: toY(avcQ) - toY(atcQ), fill: '#fef3c7', 'fill-opacity': '0.78', stroke: '#fcd34d' }));
+          if (s.P > atcQ + 0.15) {
+            svg.appendChild(el('rect', { x: toX(0), y: toY(s.P), width: wQ, height: toY(atcQ) - toY(s.P), fill: '#dcfce7', 'fill-opacity': '0.82', stroke: '#86efac' }));
+            if (toY(atcQ) - toY(s.P) > 16) svg.appendChild(el('text', { x: toX(r.Q / 2), y: (toY(s.P) + toY(atcQ)) / 2 + 4, 'text-anchor': 'middle', fill: '#065f46', 'font-size': '10.6', 'font-weight': '800' }, `רווח: ${r.tot.toFixed(1)} ₪`));
+          }
+          if (toY(avcQ) - toY(atcQ) > 15) svg.appendChild(el('text', { x: toX(r.Q / 2), y: (toY(atcQ) + toY(avcQ)) / 2 + 4, 'text-anchor': 'middle', fill: '#92400e', 'font-size': '10.2', 'font-weight': '800' }, `FC: ${s.FC} ₪`));
+          svg.appendChild(el('text', { x: toX(r.Q / 2), y: (toY(0) + toY(avcQ)) / 2 + 4, 'text-anchor': 'middle', fill: '#991b1b', 'font-size': '10.2', 'font-weight': '800' }, `TVC: ${r.tvc.toFixed(1)} ₪`));
+        } else {
+          svg.appendChild(el('rect', { x: toX(0), y: toY(avcQ), width: wQ, height: toY(0) - toY(avcQ), fill: '#dbeafe', 'fill-opacity': '0.68', stroke: '#93c5fd' }));
+          svg.appendChild(el('rect', { x: toX(0), y: toY(s.P), width: wQ, height: toY(avcQ) - toY(s.P), fill: '#dcfce7', 'fill-opacity': '0.8', stroke: '#86efac' }));
+          svg.appendChild(el('rect', { x: toX(0), y: toY(atcQ), width: wQ, height: toY(s.P) - toY(atcQ), fill: '#fee2e2', 'fill-opacity': '0.75', stroke: '#fca5a5' }));
+          if (toY(s.P) - toY(atcQ) > 14) svg.appendChild(el('text', { x: toX(r.Q / 2), y: (toY(atcQ) + toY(s.P)) / 2 + 4, 'text-anchor': 'middle', fill: '#991b1b', 'font-size': '10.4', 'font-weight': '800' }, `הפסד: ${r.tot.toFixed(1)} ₪`));
+          if (toY(avcQ) - toY(s.P) > 14) svg.appendChild(el('text', { x: toX(r.Q / 2), y: (toY(s.P) + toY(avcQ)) / 2 + 4, 'text-anchor': 'middle', fill: '#065f46', 'font-size': '10.4', 'font-weight': '800' }, `רווח תפעולי: ${r.op.toFixed(1)} ₪`));
+          svg.appendChild(el('text', { x: toX(r.Q / 2), y: (toY(0) + toY(avcQ)) / 2 + 4, 'text-anchor': 'middle', fill: '#1e3a8a', 'font-size': '10.4', 'font-weight': '800' }, `TVC: ${r.tvc.toFixed(1)} ₪`));
+        }
+      }
+      svg.appendChild(el('path', { d: pathFn(r.mc, 0.6, 3), fill: 'none', stroke: '#93c5fd', 'stroke-width': 2.2, 'stroke-dasharray': '5 4' }));
+      svg.appendChild(el('path', { d: pathFn(r.mc, 3, 5.8), fill: 'none', stroke: '#1d4ed8', 'stroke-width': 3.5 }));
+      svg.appendChild(el('path', { d: pathFn(r.avc, 0.7, 5.8), fill: 'none', stroke: '#059669', 'stroke-width': 2.6 }));
+      svg.appendChild(el('path', { d: pathFn(r.atc, 0.85, 5.8), fill: 'none', stroke: '#7e22ce', 'stroke-width': 2.6 }));
+      svg.appendChild(el('line', { x1: toX(0), y1: toY(s.P), x2: toX(6), y2: toY(s.P), stroke: '#0f172a', 'stroke-width': 2 }));
+      drawPill(svg, toX(5.4), toY(s.P) - 12, `P = ${s.P}`, '#f1f5f9', '#0f172a', '#94a3b8', B);
+      svg.appendChild(el('circle', { cx: toX(r.minAvcQ), cy: toY(r.minAvcP), r: 5.5, fill: '#dc2626', stroke: '#fff', 'stroke-width': 1.8 }));
+      drawPill(svg, toX(r.minAvcQ) - 48, toY(r.minAvcP) + 16, `נקודת סגירה (${r.minAvcP.toFixed(1)})`, '#fef2f2', '#b91c1c', '#fca5a5', B);
+      svg.appendChild(el('circle', { cx: toX(r.minAtcQ), cy: toY(r.minAtcP), r: 5.5, fill: '#7e22ce', stroke: '#fff', 'stroke-width': 1.8 }));
+      drawPill(svg, toX(r.minAtcQ) + 52, toY(r.minAtcP) + 15, `נקודת איזון (${r.minAtcP.toFixed(1)})`, '#faf5ff', '#6b21a8', '#d8b4fe', B);
+      if (r.shut) {
+        svg.appendChild(el('rect', { x: 185, y: 185, width: 330, height: 42, rx: 10, fill: '#fef2f2', stroke: '#dc2626', 'stroke-width': 2 }));
+        svg.appendChild(el('text', { x: 350, y: 211, 'text-anchor': 'middle', fill: '#991b1b', 'font-size': '13.5', 'font-weight': '800' }, 'המפעל סגור בטווח הקצר (Q = 0)'));
+      } else {
+        svg.appendChild(el('circle', { cx: toX(r.Q), cy: toY(s.P), r: 6, fill: '#1d4ed8', stroke: '#fff', 'stroke-width': 2 }));
+      }
+      document.getElementById('legendHost').innerHTML = `
+        <span class="legend-item"><span class="sw-line" style="background:#1d4ed8;"></span>היצע הפירמה MC(q)</span>
+        <span class="legend-item"><span class="sw-line" style="background:#059669;"></span>AVC(q)</span>
+        <span class="legend-item"><span class="sw-line" style="background:#7e22ce;"></span>ATC(q)</span>`;
+      if (r.shut) setStoryOverlay('סגירה בטווח הקצר (Q = 0)', 'המחיר נמוך מנקודת הסגירה (min AVC), לכן מפסידים רק FC.', 'danger');
+      else if (r.tot > 0) setStoryOverlay('רווח כלכלי חיובי (P > ATC)', `מייצרים Q* = ${r.Q.toFixed(2)} ומרוויחים ${r.tot.toFixed(1)} ₪.`, 'success');
+      else setStoryOverlay('הפסד כלכלי — אבל ממשיכים לעבוד!', 'הרווח התפעולי חיובי ומכסה חלק מהעלות הקבועה FC.', 'warn');
+      renderKpis([
+        { label: 'כמות (Q*)', val: r.Q.toFixed(2), ltr: true, color: '#1d4ed8', delta: gr ? r.Q - gr.Q : null, dec: 2 },
+        { label: 'פדיון (TR)', val: `${r.tr.toFixed(1)} ₪`, ltr: true, delta: gr ? r.tr - gr.tr : null },
+        { label: 'רווח תפעולי', val: `${r.op.toFixed(1)} ₪`, ltr: true, color: '#059669', delta: gr ? r.op - gr.op : null },
+        { label: 'רווח כולל (π)', val: `${r.tot.toFixed(1)} ₪`, ltr: true, color: r.tot >= 0 ? '#059669' : '#dc2626', delta: gr ? r.tot - gr.tot : null },
+        { label: 'סגירה / איזון', val: `${r.minAvcP.toFixed(1)} / ${r.minAtcP.toFixed(1)}`, ltr: true }
+      ]);
+    }
+
+    // =========================================================================
+    // STAGE 04: צרכן וגמישות הביקוש
+    // =========================================================================
+    function solve4(s) {
+      if (s.mode === 'inelastic') {
+        const Q = 50, tr = s.P * Q;
+        return { Q, epsTxt: '0', zone: 'ביקוש קשיח לחלוטין (אנכי)', tone: 'purple', tr };
+      }
+      const B = s.mode === 'steep' ? 1.5 : 1.0, A = 100;
+      const Q = Math.max(0, (A - s.P) / B);
+      const eps = Q <= 0.01 ? Infinity : s.P / (B * Q);
+      let zone = 'תחום קשיח', tone = 'info';
+      if (!isFinite(eps)) { zone = 'גמיש לחלוטין בקצה'; tone = 'danger'; }
+      else if (eps > 1.05) { zone = 'תחום גמיש (העלאת מחיר מורידה פדיון)'; tone = 'warn'; }
+      else if (eps >= 0.95) { zone = 'גמישות יחידתית (שיא הפדיון TR!)'; tone = 'success'; }
+      else { zone = 'תחום קשיח (העלאת מחיר מעלה פדיון)'; tone = 'info'; }
+      return { Q, epsTxt: isFinite(eps) ? eps.toFixed(2) : '∞', zone, tone, tr: s.P * Q, B, A };
+    }
+
+    function buildControls4() {
+      const s = STATE[4];
+      document.getElementById('controlsHost').innerHTML = `
+        <div class="grid-3" style="margin-bottom:6px;">
+          <button class="btn ${s.mode==='normal'?'active-blue':''}" data-m="normal">ביקוש רגיל</button>
+          <button class="btn ${s.mode==='steep'?'active-blue':''}" data-m="steep">ביקוש קשיח יותר</button>
+          <button class="btn ${s.mode==='inelastic'?'active-purple':''}" data-m="inelastic">קשיח לחלוטין</button>
+        </div>
+        <div class="slider-group">
+          <div class="slider-block"><div class="slider-label-row"><span>מחיר בשוק (<span class="ltr">P</span>)</span><span class="val-pill ltr" id="s4pV">${s.P} ₪</span></div><input type="range" class="range-red" id="s4p" min="5" max="95" step="5" value="${s.P}" /></div>
+        </div>`;
+      document.querySelectorAll('#controlsHost [data-m]').forEach(b => b.onclick = () => { s.mode = b.dataset.m; s.ghost = null; setShock3('שינית את שיפוע עקומת הביקוש.', 'צורת העקומה התעדכנה.', 'בביקוש קשיח לחלוטין הכמות קבועה לכל מחיר.'); renderStage(true); });
+      document.getElementById('s4p').oninput = e => { s.P = +e.target.value; document.getElementById('s4pV').textContent = s.P + ' ₪'; const r = solve4(s); setShock3(`המחיר שונה ל-${s.P} ₪.`, `מלבן הפדיון הכולל TR התעדכן ל-${Math.round(r.tr)} ₪.`, r.zone); renderStage(false); };
+
+      document.getElementById('shocksHost').innerHTML = `
+        <button class="btn btn-shock btn-shock-red" data-sk="el">${iconSvg('up')} העלאת מחיר בחלק הגמיש</button>
+        <button class="btn btn-shock btn-shock-blue" data-sk="inel">${iconSvg('up')} העלאת מחיר בחלק הקשיח</button>
+        <button class="btn btn-shock" data-sk="mid">${iconSvg('check')} קפוץ לשיא הפדיון TR</button>
+        <button class="btn btn-shock btn-shock-blue" data-sk="vert">${iconSvg('zap')} ביקוש קשיח לחלוטין</button>`;
+      document.querySelectorAll('#shocksHost [data-sk]').forEach(b => b.onclick = () => {
+        const k = b.dataset.sk;
+        if (k === 'el') { s.mode = 'normal'; s.P = 75; setShock3('המחיר עלה בחלק העליון (הגמיש).', 'מלבן הפדיון TR התכווץ כי הכמות ירדה חזק.', 'בתחום הגמיש: מחיר עולה ← פדיון כולל TR יורד.'); }
+        if (k === 'inel') { s.mode = 'normal'; s.P = 35; setShock3('המחיר עלה בחלק התחתון (הקשיח).', 'מלבן הפדיון TR גדל כי הצרכנים קנו כמעט אותה כמות.', 'בתחום הקשיח: מחיר עולה ← פדיון כולל TR עולה.'); }
+        if (k === 'mid') { s.mode = 'normal'; s.P = 50; setShock3('קפיצה לאמצע עקומת הביקוש (P = 50).', 'מלבן הפדיון TR הגיע לשטח המקסימלי שלו.', 'שיא הפדיון הכולל הוא בדיוק באמצע עקומת ביקוש ישרה.'); }
+        if (k === 'vert') { s.mode = 'inelastic'; s.P = 60; setShock3('ביקוש קשיח לחלוטין (קו אנכי).', 'הכמות קבועה (Q = 50) ללא תלות במחיר.', 'כל עליית מחיר מגדילה את הפדיון TR באותו אחוז.'); }
+        renderStage(true);
+      });
+    }
+
+    function drawStage4(svg) {
+      const s = STATE[4], r = solve4(s), gr = s.ghost ? solve4(s.ghost) : null;
+      const B = { w: 700, h: 440, left: 56, right: 22, top: 20, bottom: 40 };
+      const { toX, toY } = drawAxes(svg, B, 110, 110, 20, 20, 'כמות (Q)', 'מחיר (P)');
+      svg.appendChild(el('rect', { x: toX(0), y: toY(s.P), width: toX(r.Q) - toX(0), height: toY(0) - toY(s.P), fill: '#dcfce7', 'fill-opacity': '0.78', stroke: '#86efac' }));
+      if (r.Q > 12 && s.P > 12) svg.appendChild(el('text', { x: toX(r.Q / 2), y: (toY(0) + toY(s.P)) / 2 + 4, 'text-anchor': 'middle', fill: '#065f46', 'font-size': '12', 'font-weight': '800' }, `פדיון כולל (TR) = ${Math.round(r.tr)} ₪`));
+
+      if (s.mode === 'inelastic') {
+        svg.appendChild(el('line', { x1: toX(50), y1: toY(0), x2: toX(50), y2: toY(105), stroke: '#1d4ed8', 'stroke-width': 3.2 }));
+      } else {
+        const qMax = r.A / r.B;
+        svg.appendChild(el('line', { x1: toX(0), y1: toY(r.A), x2: toX(qMax), y2: toY(0), stroke: '#1d4ed8', 'stroke-width': 3.2 }));
+        svg.appendChild(el('circle', { cx: toX(qMax / 2), cy: toY(r.A / 2), r: 5.5, fill: '#d97706', stroke: '#fff', 'stroke-width': 1.8 }));
+        drawPill(svg, toX(qMax / 2) + 48, toY(r.A / 2) - 14, 'יחידתי — שיא TR', '#fffbeb', '#92400e', '#fcd34d', B);
+        drawPill(svg, toX(qMax * 0.25), toY(r.A * 0.75) - 14, 'תחום גמיש', '#fef2f2', '#991b1b', '#fca5a5', B);
+        drawPill(svg, toX(qMax * 0.78), toY(r.A * 0.22) - 14, 'תחום קשיח', '#eff6ff', '#1e40af', '#93c5fd', B);
+      }
+      svg.appendChild(el('circle', { cx: toX(r.Q), cy: toY(s.P), r: 6, fill: '#dc2626', stroke: '#fff', 'stroke-width': 2 }));
+      document.getElementById('legendHost').innerHTML = `
+        <span class="legend-item"><span class="sw-line" style="background:#1d4ed8;"></span>עקומת ביקוש (D)</span>
+        <span class="legend-item"><span class="sw-box" style="background:#dcfce7;"></span>פדיון כולל (TR = P·Q)</span>`;
+      setStoryOverlay(r.zone, `במחיר ${s.P} ₪ הכמות היא ${r.Q.toFixed(1)} והפדיון הכולל TR הוא ${Math.round(r.tr)} ₪.`, r.tone);
+      renderKpis([
+        { label: 'מחיר (P)', val: `${s.P} ₪`, ltr: true },
+        { label: 'כמות (Q)', val: r.Q.toFixed(1), ltr: true, color: '#1d4ed8' },
+        { label: 'גמישות (ערך מוחלט)', val: r.epsTxt, ltr: true, color: '#7e22ce' },
+        { label: 'פדיון כולל (TR)', val: `${Math.round(r.tr)} ₪`, ltr: true, color: '#059669', delta: gr ? r.tr - gr.tr : null, dec: 0 },
+        { label: 'אזור בגרף', val: s.mode === 'inelastic' ? 'קשיח לחלוטין' : s.P > 50 ? 'גמיש' : s.P < 50 ? 'קשיח' : 'יחידתי' }
+      ]);
+    }
+
+    // =========================================================================
+    // STAGE 05: שיווי משקל, רווחה והתערבות ממשלה
+    // =========================================================================
+    function solve5(s) {
+      const a = 100 + s.dShift, c = 10 + s.sShift;
+      const qEq = Math.max(0, (a - c) / 2), pEq = c + qEq;
+      let Q = qEq, Pb = pEq, Ps = pEq, gov = 0, loss = 0, gap = 0, gapLbl = '', title = 'שוק חופשי — רווחה מקסימלית', body = 'אין התערבות ואין הפסד רווחה.', tone = 'success';
+      if (s.policy === 'tax') {
+        Q = Math.max(0, (a - c - s.val) / 2); Pb = a - Q; Ps = c + Q; gov = s.val * Q; loss = 0.5 * s.val * Math.max(0, qEq - Q);
+        title = `מס ליחידה (t = ${s.val} ₪)`; body = 'הכמות יורדת, נוצר פער בין מחיר הקונה למוכר ונוצר הפסד רווחה.'; tone = 'warn';
+      } else if (s.policy === 'sub') {
+        Q = Math.min(95, (a - c + s.val) / 2); Pb = Math.max(0, a - Q); Ps = c + Q; gov = -s.val * Q; loss = 0.5 * s.val * Math.max(0, Q - qEq);
+        title = `סובסידיה ליחידה (${s.val} ₪)`; body = 'הכמות עולה מעבר ליעיל ונוצר הפסד רווחה מהוצאת הממשלה.'; tone = 'purple';
+      } else if (s.policy === 'ceiling') {
+        if (s.val >= pEq) { title = 'מחיר מקסימום לא אפקטיבי'; body = `התקרה (${s.val} ₪) מעל שיווי המשקל (${pEq.toFixed(0)} ₪) ולכן לא משנה כלום.`; tone = 'success'; }
+        else { Pb = s.val; Ps = s.val; Q = Math.max(0, s.val - c); const qd = Math.max(0, a - s.val); gap = Math.max(0, qd - Q); gapLbl = 'מחסור (עודף ביקוש)'; loss = 0.5 * ((a - Q) - s.val) * Math.max(0, qEq - Q); title = 'מחיר מקסימום אפקטיבי'; body = `נוצר מחסור של ${gap.toFixed(0)} יחידות והפסד רווחה.`; tone = 'danger'; }
+      } else if (s.policy === 'floor') {
+        if (s.val <= pEq) { title = 'מחיר מינימום לא אפקטיבי'; body = `הרצפה (${s.val} ₪) מתחת לשיווי המשקל (${pEq.toFixed(0)} ₪) ולכן לא משנה כלום.`; tone = 'success'; }
+        else { Pb = s.val; Ps = s.val; Q = Math.max(0, a - s.val); const qs = Math.max(0, s.val - c); gap = Math.max(0, qs - Q); gapLbl = 'עודף היצע'; loss = 0.5 * (s.val - (c + Q)) * Math.max(0, qEq - Q); title = 'מחיר מינימום אפקטיבי'; body = `נוצר עודף היצע של ${gap.toFixed(0)} יחידות והפסד רווחה.`; tone = 'warn'; }
+      }
+      const consSurp = 0.5 * Math.max(0, a - Pb) * Q, prodSurp = 0.5 * Math.max(0, Ps - c) * Q;
+      return { a, c, qEq, pEq, Q, Pb, Ps, gov, loss, gap, gapLbl, consSurp, prodSurp, title, body, tone };
+    }
+
+    function buildControls5() {
+      const s = STATE[5], free = s.policy === 'free';
+      document.getElementById('controlsHost').innerHTML = `
+        <div class="grid-5" style="margin-bottom:6px;">
+          <button class="btn ${s.policy==='free'?'active-emerald':''}" data-p="free">שוק חופשי</button>
+          <button class="btn ${s.policy==='tax'?'active-amber':''}" data-p="tax">מס (t)</button>
+          <button class="btn ${s.policy==='sub'?'active-purple':''}" data-p="sub">סובסידיה</button>
+          <button class="btn ${s.policy==='ceiling'?'active-blue':''}" data-p="ceiling">מקסימום</button>
+          <button class="btn ${s.policy==='floor'?'active-blue':''}" data-p="floor">מינימום</button>
+        </div>
+        <div class="slider-group">
+          <div class="slider-block ${free?'is-disabled':''}">
+            <div class="slider-label-row"><span>גובה ההתערבות</span>${free?'<span class="disabled-tag">מושבת בשוק חופשי</span>':''}<span class="val-pill ltr" id="s5vV">${s.val} ₪</span></div>
+            <input type="range" class="range-red" id="s5v" min="${s.policy==='tax'||s.policy==='sub'?5:20}" max="${s.policy==='tax'||s.policy==='sub'?50:90}" step="5" value="${s.val}" ${free?'disabled':''} />
+          </div>
+          <div class="grid-2">
+            <div class="slider-block"><div class="slider-label-row"><span>תזוזת ביקוש D</span><span class="val-pill ltr" id="s5dV">${s.dShift>=0?'+':''}${s.dShift}</span></div><input type="range" id="s5d" min="-20" max="20" step="5" value="${s.dShift}" /></div>
+            <div class="slider-block"><div class="slider-label-row"><span>תזוזת היצע S</span><span class="val-pill ltr" id="s5sV">${s.sShift>=0?'+':''}${s.sShift}</span></div><input type="range" class="range-emerald" id="s5s" min="-20" max="20" step="5" value="${s.sShift}" /></div>
+          </div>
+        </div>`;
+      document.querySelectorAll('#controlsHost [data-p]').forEach(b => b.onclick = () => {
+        s.policy = b.dataset.p;
+        if (s.policy === 'tax' || s.policy === 'sub') s.val = 20;
+        if (s.policy === 'ceiling') s.val = 35;
+        if (s.policy === 'floor') s.val = 70;
+        setShock3('שונתה מדיניות ההתערבות.', 'המשולשים של עודף צרכן, עודף יצרן והפסד רווחה עודכנו.', 'כל התערבות שמזיזה את הכמות מ-Q* יוצרת הפסד רווחה.');
+        renderStage(true);
+      });
+      document.getElementById('s5v').oninput = e => { s.val = +e.target.value; document.getElementById('s5vV').textContent = s.val + ' ₪'; setShock3(`גובה ההתערבות שונה ל-${s.val} ₪.`, 'שטחי העודפים והפסד הרווחה עודכנו.', 'בדוק אם מחיר הפיקוח אפקטיבי או לא.'); renderStage(false); };
+      document.getElementById('s5d').oninput = e => { s.dShift = +e.target.value; document.getElementById('s5dV').textContent = (s.dShift >= 0 ? '+' : '') + s.dShift; setShock3('עקומת הביקוש D זזה.', 'נקודת שיווי המשקל זזה.', 'עלייה בביקוש מעלה מחיר וכמות.'); renderStage(false); };
+      document.getElementById('s5s').oninput = e => { s.sShift = +e.target.value; document.getElementById('s5sV').textContent = (s.sShift >= 0 ? '+' : '') + s.sShift; setShock3('עקומת ההיצע S זזה.', 'נקודת שיווי המשקל זזה.', 'עלייה בהיצע מורידה מחיר ומעלה כמות.'); renderStage(false); };
+
+      document.getElementById('shocksHost').innerHTML = `
+        <button class="btn btn-shock btn-shock-red" data-sk="tax">${iconSvg('sliders')} הטלת מס (t = 20)</button>
+        <button class="btn btn-shock btn-shock-red" data-sk="ceil">${iconSvg('down')} מחיר מקסימום אפקטיבי</button>
+        <button class="btn btn-shock" data-sk="ceilNo">${iconSvg('check')} מקסימום לא אפקטיבי</button>
+        <button class="btn btn-shock btn-shock-blue" data-sk="sub">${iconSvg('up')} סובסידיה (20 ₪)</button>`;
+      document.querySelectorAll('#shocksHost [data-sk]').forEach(b => b.onclick = () => {
+        const k = b.dataset.sk;
+        if (k === 'tax') { s.policy = 'tax'; s.val = 20; setShock3('הוטל מס ליחידה בגובה 20 ₪.', 'הכמות ירדה, נוצר מלבן הכנסות מס ומשולש אדום של הפסד רווחה.', 'המס פוגע גם בעודף הצרכן וגם בעודף היצרן.'); }
+        if (k === 'ceil') { s.policy = 'ceiling'; s.val = 35; setShock3('נקבע מחיר מקסימום של 35 ₪ (מתחת ל-55 ₪).', 'נוצר מחסור (עודף ביקוש) ומשולש אדום של הפסד רווחה.', 'מחיר מקסימום אפקטיבי תמיד יוצר מחסור.'); }
+        if (k === 'ceilNo') { s.policy = 'ceiling'; s.val = 75; setShock3('נקבע מחיר מקסימום של 75 ₪ (מעל 55 ₪).', 'שום דבר בשוק לא זז!', 'מחיר מקסימום מעל שיווי המשקל אינו אפקטיבי.'); }
+        if (k === 'sub') { s.policy = 'sub'; s.val = 20; setShock3('ניתנה סובסידיה של 20 ₪ ליחידה.', 'הכמות עלתה מעבר ל-Q* ונוצר משולש אדום של הפסד רווחה.', 'גם סובסידיה יוצרת הפסד רווחה כי מייצרים יחידות יקרות מדי.'); }
+        renderStage(true);
+      });
+    }
+
+    function drawStage5(svg) {
+      const s = STATE[5], r = solve5(s), gr = s.ghost ? solve5(s.ghost) : null;
+      const B = { w: 700, h: 440, left: 56, right: 22, top: 20, bottom: 40 };
+      const { toX, toY } = drawAxes(svg, B, 100, 120, 20, 20, 'כמות (Q)', 'מחיר (P)');
+      if (r.Q > 0) {
+        svg.appendChild(el('polygon', { points: `${toX(0)},${toY(Math.min(120, r.a))} ${toX(0)},${toY(r.Pb)} ${toX(r.Q)},${toY(r.Pb)}`, fill: '#dbeafe', 'fill-opacity': '0.72' }));
+        svg.appendChild(el('polygon', { points: `${toX(0)},${toY(Math.max(0, r.c))} ${toX(0)},${toY(r.Ps)} ${toX(r.Q)},${toY(r.Ps)}`, fill: '#dcfce7', 'fill-opacity': '0.72' }));
+      }
+      if (s.policy === 'tax' && r.Q > 0) {
+        svg.appendChild(el('rect', { x: toX(0), y: toY(r.Pb), width: toX(r.Q) - toX(0), height: toY(r.Ps) - toY(r.Pb), fill: '#fef3c7', 'fill-opacity': '0.84', stroke: '#f59e0b' }));
+        svg.appendChild(el('polygon', { points: `${toX(r.Q)},${toY(r.Pb)} ${toX(r.Q)},${toY(r.Ps)} ${toX(r.qEq)},${toY(r.pEq)}`, fill: '#fee2e2', 'fill-opacity': '0.9', stroke: '#dc2626' }));
+      } else if (s.policy === 'sub') {
+        svg.appendChild(el('polygon', { points: `${toX(r.qEq)},${toY(r.pEq)} ${toX(r.Q)},${toY(r.Ps)} ${toX(r.Q)},${toY(r.Pb)}`, fill: '#fee2e2', 'fill-opacity': '0.9', stroke: '#dc2626' }));
+      } else if ((s.policy === 'ceiling' && r.Pb < r.pEq) || (s.policy === 'floor' && r.Pb > r.pEq)) {
+        const yT = s.policy === 'ceiling' ? (r.a - r.Q) : r.Pb, yB = s.policy === 'ceiling' ? r.Pb : (r.c + r.Q);
+        svg.appendChild(el('polygon', { points: `${toX(r.Q)},${toY(yT)} ${toX(r.Q)},${toY(yB)} ${toX(r.qEq)},${toY(r.pEq)}`, fill: '#fee2e2', 'fill-opacity': '0.9', stroke: '#dc2626' }));
+      }
+      svg.appendChild(el('line', { x1: toX(0), y1: toY(Math.min(120, r.a)), x2: toX(Math.min(100, r.a)), y2: toY(Math.max(0, r.a - 100)), stroke: '#1d4ed8', 'stroke-width': 3 }));
+      svg.appendChild(el('line', { x1: toX(0), y1: toY(Math.max(0, r.c)), x2: toX(Math.min(100, 120 - r.c)), y2: toY(Math.min(120, r.c + 100)), stroke: '#059669', 'stroke-width': 3 }));
+      if (s.policy === 'ceiling' || s.policy === 'floor') {
+        svg.appendChild(el('line', { x1: toX(0), y1: toY(s.val), x2: toX(100), y2: toY(s.val), stroke: '#dc2626', 'stroke-width': 2.2, 'stroke-dasharray': '6 4' }));
+        if (r.gap > 0.5) drawPill(svg, toX(r.Q + r.gap / 2), toY(s.val) - 14, `${r.gapLbl}: ${r.gap.toFixed(0)}`, '#fef2f2', '#991b1b', '#fca5a5', B);
+      }
+      svg.appendChild(el('circle', { cx: toX(r.qEq), cy: toY(r.pEq), r: 5.5, fill: '#0f172a', stroke: '#fff', 'stroke-width': 1.8 }));
+      document.getElementById('legendHost').innerHTML = `
+        <span class="legend-item"><span class="sw-box" style="background:#dbeafe;"></span>עודף צרכן</span>
+        <span class="legend-item"><span class="sw-box" style="background:#dcfce7;"></span>עודף יצרן</span>
+        <span class="legend-item"><span class="sw-box" style="background:#fef3c7;"></span>הכנסות ממשלה</span>
+        <span class="legend-item"><span class="sw-box" style="background:#fee2e2;"></span>הפסד רווחה</span>`;
+      setStoryOverlay(r.title, r.body, r.tone);
+      renderKpis([
+        { label: 'מחיר קונה / מוכר', val: `${r.Pb.toFixed(0)} / ${r.Ps.toFixed(0)} ₪`, ltr: true },
+        { label: 'כמות (Q)', val: r.Q.toFixed(1), ltr: true, color: '#1d4ed8', delta: gr ? r.Q - gr.Q : null },
+        { label: 'עודף צרכן', val: `${Math.round(r.consSurp)} ₪`, ltr: true, color: '#1d4ed8' },
+        { label: 'עודף יצרן', val: `${Math.round(r.prodSurp)} ₪`, ltr: true, color: '#059669' },
+        { label: 'הפסד רווחה', val: `${Math.round(r.loss)} ₪`, ltr: true, color: r.loss > 0 ? '#dc2626' : '#475569' }
+      ]);
+    }
+
+    // =========================================================================
+    // STAGE 06: סחר בינלאומי ועלויות הובלה
+    // =========================================================================
+    function solve6(s) {
+      const pStar = 55;
+      let mode = 'none', pDom = pStar, title = 'אין סחר (משק סגור)', body = 'המחיר העולמי שווה למחיר בבית.', tone = 'info';
+      if (s.pw < pStar) {
+        if (s.pw + s.C < pStar) { mode = 'import'; pDom = s.pw + s.C; title = 'מצב ייבוא'; body = `Pw + הובלה (${pDom} ₪) זול מהמחיר הסגור (55 ₪), לכן מייבאים.`; tone = 'success'; }
+        else { title = 'הובלה חוסמת ייבוא!'; body = `Pw + הובלה (${s.pw + s.C} ₪) יקר מהמחיר בבית — אין סחר.`; tone = 'warn'; }
+      } else if (s.pw > pStar) {
+        if (s.pw - s.C > pStar) { mode = 'export'; pDom = s.pw - s.C; title = 'מצב ייצוא'; body = `Pw − הובלה (${pDom} ₪) גבוה מהמחיר הסגור (55 ₪), לכן מייצאים.`; tone = 'success'; }
+        else { title = 'הובלה חוסמת ייצוא!'; body = `Pw − הובלה (${s.pw - s.C} ₪) נמוך מהמחיר בבית — אין סחר.`; tone = 'warn'; }
+      }
+      const qd = Math.max(0, 100 - pDom), qs = Math.max(0, pDom - 10);
+      return { pStar, pDom, mode, qd, qs, vol: Math.abs(qd - qs), title, body, tone };
+    }
+
+    function buildControls6() {
+      const s = STATE[6];
+      document.getElementById('controlsHost').innerHTML = `
+        <div class="slider-group" style="margin-top:0;">
+          <div class="slider-block"><div class="slider-label-row"><span>מחיר עולמי בשקלים (<span class="ltr">Pw</span>)</span><span class="val-pill ltr" id="s6pwV">${s.pw} ₪</span></div><input type="range" id="s6pw" min="20" max="90" step="5" value="${s.pw}" /></div>
+          <div class="slider-block"><div class="slider-label-row"><span>עלות הובלה ליחידה (<span class="ltr">C</span>)</span><span class="val-pill ltr" id="s6cV">${s.C} ₪</span></div><input type="range" class="range-red" id="s6c" min="0" max="30" step="2" value="${s.C}" /></div>
+        </div>`;
+      document.getElementById('s6pw').oninput = e => { s.pw = +e.target.value; document.getElementById('s6pwV').textContent = s.pw + ' ₪'; setShock3(`המחיר העולמי Pw שונה ל-${s.pw} ₪.`, 'קו המחיר המקומי זז בהתאם.', 'מתחת ל-55 ₪ מייבאים; מעל 55 ₪ מייצאים.'); renderStage(false); };
+      document.getElementById('s6c').oninput = e => { s.C = +e.target.value; document.getElementById('s6cV').textContent = s.C + ' ₪'; setShock3(`עלות ההובלה שונתה ל-${s.C} ₪.`, 'המחיר המקומי התקרב למחיר הסגור והיקף הסחר קטן.', 'בייבוא מוסיפים C, בייצוא מחסירים C.'); renderStage(false); };
+
+      document.getElementById('shocksHost').innerHTML = `
+        <button class="btn btn-shock btn-shock-blue" data-sk="exp">${iconSvg('up')} מחיר עולמי גבוה (ייצוא)</button>
+        <button class="btn btn-shock btn-shock-red" data-sk="imp">${iconSvg('down')} מחיר עולמי נמוך (ייבוא)</button>
+        <button class="btn btn-shock" data-sk="blk">${iconSvg('alert')} הובלה חוסמת סחר</button>
+        <button class="btn btn-shock" data-sk="zero">${iconSvg('check')} הובלה אפס (C = 0)</button>`;
+      document.querySelectorAll('#shocksHost [data-sk]').forEach(b => b.onclick = () => {
+        const k = b.dataset.sk;
+        if (k === 'exp') { s.pw = 75; s.C = 0; setShock3('המחיר העולמי גבוה מהמחיר הסגור (75 > 55).', 'המחיר בבית עולה ל-75 ₪ ונוצר עודף ייצוא.', 'בייצוא היצרנים מרוויחים והצרכנים משלמים יותר.'); }
+        if (k === 'imp') { s.pw = 35; s.C = 0; setShock3('המחיר העולמי נמוך מהמחיר הסגור (35 < 55).', 'המחיר בבית יורד ל-35 ₪ והפער מיובא.', 'בייבוא הצרכנים מרוויחים והייצור המקומי קטן.'); }
+        if (k === 'blk') { s.C = 24; setShock3('עלות ההובלה עלתה ל-24 ₪.', 'הפער מהמחיר העולמי נבלע והמחיר חזר ל-55 ₪.', 'כשעלות ההובלה גבוהה מדי — אין סחר בכלל.'); }
+        if (k === 'zero') { s.C = 0; setShock3('עלות ההובלה אופסה.', 'המחיר המקומי שווה בדיוק למחיר העולמי Pw.', 'ללא הובלה היקף הסחר מקסימלי.'); }
+        renderStage(true);
+      });
+    }
+
+    function drawStage6(svg) {
+      const s = STATE[6], r = solve6(s), gr = s.ghost ? solve6(s.ghost) : null;
+      const B = { w: 700, h: 440, left: 56, right: 22, top: 20, bottom: 40 };
+      const { toX, toY } = drawAxes(svg, B, 100, 110, 20, 20, 'כמות (Q)', 'מחיר (₪)');
+      svg.appendChild(el('polygon', { points: `${toX(0)},${toY(100)} ${toX(0)},${toY(r.pDom)} ${toX(r.qd)},${toY(r.pDom)}`, fill: '#dbeafe', 'fill-opacity': '0.68' }));
+      svg.appendChild(el('polygon', { points: `${toX(0)},${toY(10)} ${toX(0)},${toY(r.pDom)} ${toX(r.qs)},${toY(r.pDom)}`, fill: '#dcfce7', 'fill-opacity': '0.68' }));
+      svg.appendChild(el('line', { x1: toX(0), y1: toY(100), x2: toX(100), y2: toY(0), stroke: '#1d4ed8', 'stroke-width': 3 }));
+      svg.appendChild(el('line', { x1: toX(0), y1: toY(10), x2: toX(100), y2: toY(110), stroke: '#059669', 'stroke-width': 3 }));
+      svg.appendChild(el('line', { x1: toX(0), y1: toY(s.pw), x2: toX(100), y2: toY(s.pw), stroke: '#94a3b8', 'stroke-width': 1.7, 'stroke-dasharray': '5 4' }));
+      svg.appendChild(el('line', { x1: toX(0), y1: toY(r.pDom), x2: toX(100), y2: toY(r.pDom), stroke: '#dc2626', 'stroke-width': 2.2 }));
+      drawPill(svg, toX(15), toY(r.pDom) - 12, `מחיר בפועל: ${r.pDom} ₪`, '#fef2f2', '#991b1b', '#fca5a5', B);
+      if (r.mode !== 'none' && r.vol > 1) {
+        const x1 = Math.min(r.qs, r.qd), x2 = Math.max(r.qs, r.qd);
+        svg.appendChild(el('line', { x1: toX(x1), y1: toY(r.pDom), x2: toX(x2), y2: toY(r.pDom), stroke: r.mode === 'export' ? '#059669' : '#dc2626', 'stroke-width': 4 }));
+        drawPill(svg, toX((x1 + x2) / 2), toY(r.pDom) + 16, `${r.mode === 'export' ? 'כמות ייצוא' : 'כמות ייבוא'}: ${r.vol.toFixed(0)}`, r.mode === 'export' ? '#ecfdf5' : '#fef2f2', r.mode === 'export' ? '#065f46' : '#991b1b', r.mode === 'export' ? '#6ee7b7' : '#fca5a5', B);
+      }
+      svg.appendChild(el('circle', { cx: toX(45), cy: toY(55), r: 5, fill: '#0f172a', stroke: '#fff', 'stroke-width': 1.8 }));
+      document.getElementById('legendHost').innerHTML = `
+        <span class="legend-item"><span class="sw-line" style="background:#1d4ed8;"></span>ביקוש (D)</span>
+        <span class="legend-item"><span class="sw-line" style="background:#059669;"></span>היצע (S)</span>
+        <span class="legend-item"><span class="sw-line" style="background:#dc2626;"></span>מחיר מקומי בפועל</span>`;
+      setStoryOverlay(r.title, r.body, r.tone);
+      renderKpis([
+        { label: 'מחיר עולמי (Pw)', val: `${s.pw} ₪`, ltr: true },
+        { label: 'מחיר מקומי בפועל', val: `${r.pDom} ₪`, ltr: true, color: '#dc2626', delta: gr ? r.pDom - gr.pDom : null },
+        { label: 'מצב המשק', val: r.mode === 'import' ? 'ייבוא' : r.mode === 'export' ? 'ייצוא' : 'אין סחר', color: r.mode === 'export' ? '#059669' : r.mode === 'import' ? '#dc2626' : '#475569' },
+        { label: 'כמות סחר', val: r.vol.toFixed(0), ltr: true, delta: gr ? r.vol - gr.vol : null },
+        { label: 'ייצור מקומי / צריכה', val: `${r.qs.toFixed(0)} / ${r.qd.toFixed(0)}`, ltr: true }
+      ]);
+    }
+
+    // =========================================================================
+    // STAGE 07: טווח קצר מול טווח ארוך מאוד (5 שלבים)
+    // =========================================================================
+    const SC7 = {
+      ad: {
+        name: 'מסע פרסום מוצלח (עלייה בביקוש D)', dShift: 30, fcNew: 16, mcAdd: 0,
+        steps: [
+          { lbl: '1. מוצא', what: 'שיווי משקל התחלתי.', moved: 'P = min ATC = 8 ₪, רווח π = 0.', take: 'במצב מוצא אין כניסה ואין יציאה של פירמות.' },
+          { lbl: '2. טווח קצר', what: 'מסע הפרסום הזיז את הביקוש D ימינה.', moved: 'המחיר קפץ ל-10 ₪, q עלה ל-5, ויש רווח חיובי (π = +9).', take: 'בטווח ארוך מאוד אסור לעצור כאן כי יש רווח חיובי!' },
+          { lbl: '3. כניסה', what: 'הרווח החיובי מושך פירמות חדשות לענף.', moved: 'מספר הפירמות N מתחיל לגדול.', take: 'רווח חיובי תמיד מושך כניסת פירמות.' },
+          { lbl: '4. היצע זז', what: 'כניסת הפירמות מזיזה את ההיצע S ימינה.', moved: 'מחיר השוק יורד בהדרגה חזרה כלפי 8 ₪.', take: 'ככל שההיצע גדל, הרווח של כל פירמה נשחק.' },
+          { lbl: '5. טווח ארוך', what: 'הגענו לשיווי משקל בטווח ארוך מאוד (π = 0).', moved: 'P חזר ל-8 ₪, q חזר ל-4, אבל Q ו-N גדלו!', take: 'רק כש-π = 0 עוצרים — הענף גדל אבל המחיר חזר לקדמותו.' }
+        ]
+      },
+      fc: {
+        name: 'ירידה בעלות הקבועה (FC יורד — שאלת הנעליים)', dShift: 0, fcNew: 9, mcAdd: 0,
+        steps: [
+          { lbl: '1. מוצא', what: 'שיווי משקל התחלתי (FC = 16).', moved: 'P = 8 ₪, q = 4, N = 20, רווח π = 0.', take: 'מצב התחלתי מאוזן.' },
+          { lbl: '2. טווח קצר', what: 'העלות הקבועה FC ירדה מ-16 ל-9.', moved: 'רק ATC ירדה! MC ו-S לא זזו, לכן P נשאר 8 ₪ ויש רווח (π = +7).', take: 'בטווח קצר המחיר לא משתנה — אבל אסור לעצור כאן בטווח ארוך!' },
+          { lbl: '3. כניסה', what: 'הרווח החיובי מושך כניסת פירמות חדשות.', moved: 'מספר הפירמות N גדל.', take: 'כניסת פירמות תוריד את המחיר.' },
+          { lbl: '4. היצע זז', what: 'ההיצע S בשוק זז ימינה.', moved: 'המחיר יורד כלפי min ATC החדש (6 ₪) ו-q של כל פירמה יורד!', take: 'ירידת מחיר מזיזה כל פירמה שמאלה על MC (q קטן).' },
+          { lbl: '5. טווח ארוך', what: 'שיווי משקל בטווח ארוך מאוד (π = 0).', moved: 'P ירד ל-6 ₪, Q עלה ל-90, q ירד ל-3, N עלה ל-30.', take: 'זכור משאלת הנעליים: FC יורד ← P יורד ו-q לפירמה יורד!' }
+        ]
+      },
+      vc: {
+        name: 'עלייה בהוצאה משתנה (עלייה ב-MC ו-ATC)', dShift: 0, fcNew: 16, mcAdd: 2,
+        steps: [
+          { lbl: '1. מוצא', what: 'שיווי משקל התחלתי.', moved: 'P = 8 ₪, q = 4, N = 20, רווח π = 0.', take: 'מצב התחלתי מאוזן.' },
+          { lbl: '2. טווח קצר', what: 'ההוצאה המשתנה עלתה ב-2 ₪ ליחידה.', moved: 'MC ו-ATC עלו למעלה, ההיצע S זז שמאלה, המחיר עלה אבל יש הפסד!', take: 'בגלל שיש הפסד (π < 0), אסור לעצור בטווח הקצר!' },
+          { lbl: '3. יציאה', what: 'ההפסד גורם ליציאת פירמות מהענף.', moved: 'מספר הפירמות N קטן.', take: 'הפסד תמיד גורם ליציאת פירמות.' },
+          { lbl: '4. היצע זז', what: 'יציאת הפירמות מזיזה את ההיצע S עוד שמאלה.', moved: 'המחיר ממשיך לעלות כלפי min ATC החדש (10 ₪).', take: 'המחיר חייב לעלות כדי לכסות את העלות החדשה.' },
+          { lbl: '5. טווח ארוך', what: 'שיווי משקל בטווח ארוך מאוד (π = 0).', moved: 'P עלה ל-10 ₪, q חזר ל-4, Q ו-N ירדו.', take: 'בטווח ארוך מאוד העלייה בהוצאה מתגלגלת למחיר.' }
+        ]
+      }
+    };
+
+    function eval7(key, step) {
+      const sc = SC7[key];
+      const fc = step === 1 ? 16 : sc.fcNew, mcAdd = step === 1 ? 0 : sc.mcAdd, dS = step === 1 ? 0 : sc.dShift;
+      const qLr = Math.sqrt(fc), pLr = mcAdd + 2 * qLr, QLr = (120 + dS) - 5 * pLr, NLr = QLr / qLr;
+      let N = 20, P = 8, Q = 80, q = 4;
+      if (step === 2) { N = 20; P = (120 + dS + 10 * mcAdd) / 15; q = Math.max(0.5, (P - mcAdd) / 2); Q = N * q; }
+      else if (step === 3) { N = 20 + (NLr - 20) * 0.35; P = (120 + dS + (N / 2) * mcAdd) / (N / 2 + 5); q = Math.max(0.5, (P - mcAdd) / 2); Q = N * q; }
+      else if (step === 4) { N = 20 + (NLr - 20) * 0.72; P = (120 + dS + (N / 2) * mcAdd) / (N / 2 + 5); q = Math.max(0.5, (P - mcAdd) / 2); Q = N * q; }
+      else if (step === 5) { N = NLr; P = pLr; q = qLr; Q = QLr; }
+      const atc = mcAdd + fc / q + q, profit = (P - atc) * q;
+      return { fc, mcAdd, dS, N, P, Q, q, atc, profit };
+    }
+
+    function buildControls7() {
+      const s = STATE[7], sc = SC7[s.scenario];
+      document.getElementById('controlsHost').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;">
+          <button class="btn ${s.scenario==='ad'?'active-blue':''}" data-sc="ad">1. מסע פרסום מוצלח (עלייה בביקוש D)</button>
+          <button class="btn ${s.scenario==='fc'?'active-purple':''}" data-sc="fc">2. ירידה בעלות הקבועה (FC יורד — שאלת הנעליים)</button>
+          <button class="btn ${s.scenario==='vc'?'active-amber':''}" data-sc="vc">3. עלייה בהוצאה משתנה</button>
+        </div>
+        <div class="grid-5" style="margin-bottom:7px;">
+          ${sc.steps.map((st, idx) => `<button class="step-pill ${idx+1===2?'step-warn':''} ${idx+1===5?'step-done':''} ${s.step===idx+1?'active':''}" data-st="${idx+1}">${st.lbl}</button>`).join('')}
+        </div>
+        <div class="grid-2">
+          <button class="btn" id="s7Prev" ${s.step===1?'disabled':''}>צעד קודם</button>
+          <button class="btn active-blue" id="s7Next" ${s.step===5?'disabled':''}>צעד הבא</button>
+        </div>
+        ${s.step === 2 ? `<div class="stop-banner b-amber">${iconSvg('alert', 'icon')}<span>עצור רגע! זה רק טווח קצר — בגלל שיש רווח/הפסד (π ≠ 0), אסור לעצור כאן בטווח ארוך מאוד! לחץ לצעד 3.</span></div>` : ''}
+        ${s.step === 5 ? `<div class="stop-banner b-green">${iconSvg('check', 'icon')}<span>שיווי משקל בטווח ארוך מאוד (π = 0) — רק כאן עוצרים!</span></div>` : ''}`;
+
+      document.querySelectorAll('#controlsHost [data-sc]').forEach(b => b.onclick = () => { s.scenario = b.dataset.sc; s.step = 1; const st = SC7[s.scenario].steps[0]; setShock3(st.what, st.moved, st.take); renderStage(true); });
+      document.querySelectorAll('#controlsHost [data-st]').forEach(b => b.onclick = () => { s.step = +b.dataset.st; const st = sc.steps[s.step - 1]; setShock3(st.what, st.moved, st.take); renderStage(true); });
+      document.getElementById('s7Prev').onclick = () => { if (s.step > 1) { s.step--; const st = sc.steps[s.step - 1]; setShock3(st.what, st.moved, st.take); renderStage(true); } };
+      document.getElementById('s7Next').onclick = () => { if (s.step < 5) { s.step++; const st = sc.steps[s.step - 1]; setShock3(st.what, st.moved, st.take); renderStage(true); } };
+
+      document.getElementById('shocksHost').innerHTML = `
+        <button class="btn btn-shock" data-jp="2">${iconSvg('alert')} קפוץ לטווח קצר (צעד 2)</button>
+        <button class="btn btn-shock btn-shock-blue" data-jp="5">${iconSvg('check')} קפוץ לטווח ארוך (צעד 5)</button>`;
+      document.querySelectorAll('#shocksHost [data-jp]').forEach(b => b.onclick = () => { s.step = +b.dataset.jp; const st = sc.steps[s.step - 1]; setShock3(st.what, st.moved, st.take); renderStage(true); });
+    }
+
+    function drawStage7(svg) {
+      const s = STATE[7], cur = eval7(s.scenario, s.step);
+      const st1 = eval7(s.scenario, 1), st2 = eval7(s.scenario, 2), st5 = eval7(s.scenario, 5);
+      // Left panel = השוק כולו (x: 0..340), Right panel = פירמה בודדת (x: 365..700)
+      const BM = { w: 340, h: 430, left: 46, right: 14, top: 30, bottom: 40 };
+      const BF = { w: 700, h: 430, left: 404, right: 18, top: 30, bottom: 40 };
+
+      svg.appendChild(el('text', { x: 185, y: 17, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': '12.2', 'font-weight': '800' }, 'השוק כולו (D ו-S)'));
+      svg.appendChild(el('text', { x: 545, y: 17, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': '12.2', 'font-weight': '800' }, 'פירמה בודדת (MC ו-ATC)'));
+
+      const { toX: mX, toY: mY } = drawAxes(svg, BM, 140, 16, 40, 2, 'כמות בשוק (Q)', 'מחיר (P)');
+      const { toX: fX, toY: fY } = drawAxes(svg, BF, 8, 16, 2, 2, 'כמות לפירמה (q)', '');
+
+      if (s.step > 1) {
+        svg.appendChild(el('line', { x1: mX(40), y1: mY(16), x2: mX(120), y2: mY(0), stroke: '#cbd5e1', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }));
+        svg.appendChild(el('line', { x1: mX(0), y1: mY(0), x2: mX(140), y2: mY(14), stroke: '#cbd5e1', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }));
+      }
+      const dInt = 120 + cur.dS;
+      svg.appendChild(el('line', { x1: mX(Math.max(0, dInt - 80)), y1: mY(16), x2: mX(Math.min(140, dInt)), y2: mY(Math.max(0, (dInt - Math.min(140, dInt)) / 5)), stroke: '#1d4ed8', 'stroke-width': 2.8 }));
+      const qSm = Math.min(140, (cur.N / 2) * (16 - cur.mcAdd));
+      svg.appendChild(el('line', { x1: mX(0), y1: mY(cur.mcAdd), x2: mX(qSm), y2: mY(cur.mcAdd + (2 / Math.max(1, cur.N)) * qSm), stroke: '#059669', 'stroke-width': 2.8 }));
+
+      svg.appendChild(el('line', { x1: mX(0), y1: mY(cur.P), x2: fX(8), y2: fY(cur.P), stroke: '#dc2626', 'stroke-width': 1.7, 'stroke-dasharray': '5 4' }));
+      svg.appendChild(el('circle', { cx: mX(cur.Q), cy: mY(cur.P), r: 5.5, fill: '#dc2626', stroke: '#fff', 'stroke-width': 1.8 }));
+
+      svg.appendChild(el('line', { x1: fX(0), y1: fY(cur.mcAdd), x2: fX(Math.min(8, (16 - cur.mcAdd) / 2)), y2: fY(16), stroke: '#1d4ed8', 'stroke-width': 2.8 }));
+      let dAtc = ''; for (let i = 0; i <= 50; i++) { const q = 0.7 + (7.3 * i) / 50, y = cur.mcAdd + cur.fc / q + q; if (y <= 16) dAtc += `${dAtc ? 'L' : 'M'} ${fX(q)} ${fY(y)} `; }
+      svg.appendChild(el('path', { d: dAtc, fill: 'none', stroke: '#7e22ce', 'stroke-width': 2.6 }));
+
+      if (Math.abs(cur.profit) > 0.2) {
+        const yT = Math.max(cur.P, cur.atc), yB = Math.min(cur.P, cur.atc);
+        svg.appendChild(el('rect', { x: fX(0), y: fY(yT), width: fX(cur.q) - fX(0), height: fY(yB) - fY(yT), fill: cur.profit > 0 ? '#dcfce7' : '#fee2e2', 'fill-opacity': '0.82', stroke: cur.profit > 0 ? '#059669' : '#dc2626' }));
+      }
+      svg.appendChild(el('circle', { cx: fX(cur.q), cy: fY(cur.P), r: 5.5, fill: '#dc2626', stroke: '#fff', 'stroke-width': 1.8 }));
+
+      document.getElementById('legendHost').innerHTML = `
+        <span class="legend-item"><span class="sw-line" style="background:#1d4ed8;"></span>ביקוש (D) / MC(q)</span>
+        <span class="legend-item"><span class="sw-line" style="background:#059669;"></span>היצע בשוק (S)</span>
+        <span class="legend-item"><span class="sw-line" style="background:#7e22ce;"></span>ATC(q)</span>`;
+      setStoryOverlay(SC7[s.scenario].steps[s.step - 1].lbl, SC7[s.scenario].steps[s.step - 1].take, s.step === 2 ? 'warn' : s.step === 5 || s.step === 1 ? 'success' : 'purple');
+
+      renderKpis([
+        { label: 'מחיר שוק (P)', val: `${cur.P.toFixed(1)} ₪`, ltr: true, color: '#dc2626' },
+        { label: 'כמות בשוק (Q)', val: cur.Q.toFixed(1), ltr: true },
+        { label: 'כמות לפירמה (q)', val: cur.q.toFixed(2), ltr: true, color: '#1d4ed8' },
+        { label: 'מספר פירמות (N)', val: cur.N.toFixed(1), ltr: true },
+        { label: 'רווח פירמה (π)', val: `${cur.profit.toFixed(1)} ₪`, ltr: true, color: cur.profit > 0.2 ? '#059669' : cur.profit < -0.2 ? '#dc2626' : '#475569' }
+      ]);
+
+      document.getElementById('extraBelowGraph').innerHTML = `
+        <div class="cmp-table-wrap">
+          <table class="cmp-table">
+            <thead><tr><th>מדד</th><th>מצב מוצא (1)</th><th style="background:#fffbeb;color:#92400e;">טווח קצר (2)</th><th style="background:#ecfdf5;color:#065f46;">טווח ארוך מאוד (5)</th></tr></thead>
+            <tbody>
+              <tr><td>מחיר השוק (P)</td><td class="ltr">${st1.P.toFixed(1)} ₪</td><td class="ltr">${st2.P.toFixed(1)} ₪</td><td class="ltr"><strong>${st5.P.toFixed(1)} ₪</strong></td></tr>
+              <tr><td>כמות בשוק (Q)</td><td class="ltr">${st1.Q.toFixed(1)}</td><td class="ltr">${st2.Q.toFixed(1)}</td><td class="ltr"><strong>${st5.Q.toFixed(1)}</strong></td></tr>
+              <tr><td>כמות לפירמה (q)</td><td class="ltr">${st1.q.toFixed(2)}</td><td class="ltr">${st2.q.toFixed(2)}</td><td class="ltr"><strong>${st5.q.toFixed(2)}</strong></td></tr>
+              <tr><td>מספר פירמות (N)</td><td class="ltr">${st1.N.toFixed(1)}</td><td class="ltr">${st2.N.toFixed(1)}</td><td class="ltr"><strong>${st5.N.toFixed(1)}</strong></td></tr>
+              <tr><td>רווח פירמה (π)</td><td class="ltr">0</td><td class="ltr" style="color:${st2.profit>=0?'#059669':'#dc2626'};font-weight:800;">${st2.profit.toFixed(1)} ₪</td><td class="ltr"><strong>0</strong></td></tr>
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    // =========================================================================
+    // STAGE 08: VISUAL GLOSSARY — 20 CONCEPTS WITH CUSTOM MINI-SVGS
+    // =========================================================================
+    function miniWrap(body) {
+      return `<svg viewBox="0 0 240 110" aria-hidden="true">
+        <line x1="24" y1="92" x2="228" y2="92" stroke="#334155" stroke-width="1.4"/>
+        <line x1="24" y1="92" x2="24" y2="10" stroke="#334155" stroke-width="1.4"/>
+        ${body}
+      </svg>`;
+    }
+
+    const GLOSSARY = [
+      { term: 'עקומת תמורה', cat: '01', plain: 'הגבול המקסימלי של צירופי X ו-Y שהמשק יכול לייצר לבד.', formula: 'במשק סגור: ייצור = צריכה', how: 'קשת כחולה; בפנים יש אבטלה ומבחוץ בלתי אפשרי לבד.',
+        svg: miniWrap('<path d="M24,22 Q130,24 195,92" fill="#dbeafe" fill-opacity="0.45" stroke="#1d4ed8" stroke-width="2.5"/><circle cx="78" cy="68" r="3.5" fill="#64748b"/><text x="78" y="81" text-anchor="middle" font-size="9" fill="#475569">אבטלה</text><circle cx="182" cy="34" r="3.5" fill="#dc2626"/><text x="182" y="25" text-anchor="middle" font-size="9" fill="#dc2626">בלתי אפשרי</text>') },
+      { term: 'עלות אלטרנטיבית שולית — MC(x)', cat: '01', plain: 'על כמה יחידות Y חייבים לוותר כדי לייצר עוד יחידת X אחת.', formula: 'MC(x) = ΔY / ΔX', how: 'שיפוע המשיק על עקומת התמורה בכל נקודה.',
+        svg: miniWrap('<path d="M24,22 Q130,24 195,92" fill="none" stroke="#1d4ed8" stroke-width="2.4"/><line x1="76" y1="18" x2="188" y2="86" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="132" cy="52" r="4" fill="#dc2626"/><text x="168" y="34" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">שיפוע = MC(x)</text>') },
+      { term: 'נקודת שבירה', cat: '01', plain: 'נקודת החיבור בין שתי קבוצות עובדים שבה כל קבוצה מתמחה במוצר הזול לה.', formula: 'זול ב-X מייצר X | יקר ב-X מייצר Y', how: 'הפינה האמצעית שבה הקו השבור נהיה תלול יותר.',
+        svg: miniWrap('<polyline points="24,24 122,42 195,92" fill="none" stroke="#1d4ed8" stroke-width="2.6"/><circle cx="122" cy="42" r="5" fill="#ffffff" stroke="#dc2626" stroke-width="2.4"/><text x="155" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#dc2626">נקודת שבירה</text>') },
+      { term: 'נקודת ייצור ונקודת צריכה בסחר', cat: '01', plain: 'מייצרים בנקודת ההשקה (P) ונעים על קו המחיר העולמי לצריכה (C) מחוץ לעקומה.', formula: 'ייצוא = ייצור − צריכה', how: 'משולש הסחר מחבר בין הנקודה הירוקה (P) לסגולה (C).',
+        svg: miniWrap('<path d="M24,28 Q125,30 185,92" fill="none" stroke="#1d4ed8" stroke-width="2.2"/><line x1="42" y1="12" x2="210" y2="92" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4 3"/><line x1="138" y1="58" x2="86" y2="58" stroke="#059669" stroke-width="2.5"/><line x1="86" y1="58" x2="86" y2="33" stroke="#dc2626" stroke-width="2.5"/><circle cx="138" cy="58" r="4.5" fill="#059669"/><circle cx="86" cy="33" r="4.5" fill="#7e22ce"/><text x="160" y="54" font-size="9" font-weight="700" fill="#059669">ייצור P</text><text x="86" y="24" text-anchor="middle" font-size="9" font-weight="700" fill="#7e22ce">צריכה C</text>') },
+      { term: 'תפוקה שולית וממוצעת — MP(L) ו-AP(L)', cat: '02', plain: 'MP(L) הוא תוספת העובד האחרון; AP(L) הוא הממוצע לכל עובד.', formula: 'AP(L) = TP(L) / L', how: 'עקומת MP(L) תמיד חותכת את AP(L) בדיוק בשיא שלה.',
+        svg: miniWrap('<path d="M28,72 Q85,10 175,88" fill="none" stroke="#1d4ed8" stroke-width="2.3"/><path d="M28,72 Q115,24 200,56" fill="none" stroke="#059669" stroke-width="2.3"/><circle cx="115" cy="40" r="4.5" fill="#dc2626"/><text x="168" y="24" text-anchor="middle" font-size="9" font-weight="700" fill="#dc2626">חיתוך בשיא AP(L)</text>') },
+      { term: 'ערך תפוקה שולית — VMP(L)', cat: '02', plain: 'כמה שקלים הכניס העובד האחרון — קובע מתי לעצור בהעסקה.', formula: 'VMP(L) = P · MP(L) ; כלל: W = VMP(L)', how: 'קו השכר W פוגש את החלק היורד של VMP(L) וקובע את L*.',
+        svg: miniWrap('<path d="M35,55 Q90,14 190,88" fill="none" stroke="#1d4ed8" stroke-width="2.6"/><line x1="24" y1="54" x2="215" y2="54" stroke="#0f172a" stroke-width="1.8"/><line x1="145" y1="54" x2="145" y2="92" stroke="#64748b" stroke-dasharray="3 3"/><circle cx="145" cy="54" r="4.5" fill="#1d4ed8"/><text x="195" y="49" font-size="9" font-weight="700" fill="#0f172a">שכר W</text><text x="145" y="104" text-anchor="middle" font-size="9" font-weight="700" fill="#1d4ed8">L*</text>') },
+      { term: 'תנאי סגירה בשוק העבודה — VAP(L)', cat: '02', plain: 'כמה שקלים מכניס עובד בממוצע — קובע אם בכלל לפתוח את העסק.', formula: 'תנאי פתיחה: W ≤ VAP(L)', how: 'קו אדום אופקי בשיא VAP(L) — מעליו סוגרים מיד (L=0).',
+        svg: miniWrap('<rect x="24" y="10" width="204" height="32" fill="#fee2e2" fill-opacity="0.7"/><path d="M28,76 Q115,24 205,64" fill="none" stroke="#059669" stroke-width="2.4"/><line x1="24" y1="42" x2="228" y2="42" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4 3"/><text x="128" y="30" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991b1b">אזור סגירה (L = 0)</text>') },
+      { term: 'רווח תפעולי בשוק העבודה', cat: '02', plain: 'ההפרש בין ההכנסות לסך המשכורות (לפני עלות קבועה FC).', formula: 'רווח תפעולי = TR − W·L', how: 'המלבן הירוק בין קו השכר W לבין VAP(L) מעל מלבן המשכורות.',
+        svg: miniWrap('<rect x="24" y="60" width="120" height="32" fill="#fee2e2" stroke="#fca5a5"/><rect x="24" y="34" width="120" height="26" fill="#dcfce7" stroke="#86efac"/><text x="84" y="50" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">רווח תפעולי</text><text x="84" y="80" text-anchor="middle" font-size="9" font-weight="700" fill="#991b1b">משכורות W·L</text>') },
+      { term: 'עלות שולית — MC(q)', cat: '03', plain: 'כמה עולה לייצר עוד יחידת מוצר אחת נוספת.', formula: 'MC(q) = W / MP(L) ; כלל: P = MC(q)', how: 'חותכת את AVC ו-ATC במינימום שלהן; מעל min AVC היא ההיצע.',
+        svg: miniWrap('<path d="M35,76 Q95,90 190,18" fill="none" stroke="#1d4ed8" stroke-width="2.8"/><path d="M35,66 Q105,82 195,58" fill="none" stroke="#059669" stroke-width="1.8"/><path d="M45,30 Q125,62 205,40" fill="none" stroke="#7e22ce" stroke-width="1.8"/><text x="195" y="18" font-size="9.5" font-weight="700" fill="#1d4ed8">MC(q)</text>') },
+      { term: 'עלות משתנה ממוצעת ונקודת סגירה — AVC(q)', cat: '03', plain: 'העלות המשתנה בממוצע ליחידה; מתחת למינימום שלה סוגרים.', formula: 'AVC(q) = TVC / q', how: 'נקודת המינימום של AVC(q) מסמנת את מחיר הסגירה.',
+        svg: miniWrap('<rect x="24" y="64" width="204" height="28" fill="#fee2e2" fill-opacity="0.65"/><path d="M35,44 Q115,82 205,42" fill="none" stroke="#059669" stroke-width="2.5"/><circle cx="115" cy="64" r="4.5" fill="#dc2626"/><text x="126" y="82" text-anchor="middle" font-size="9" font-weight="700" fill="#991b1b">מתחת ל-min AVC סוגרים</text>') },
+      { term: 'עלות ממוצעת כוללת ונקודת איזון — ATC(q)', cat: '03', plain: 'סך העלות הממוצעת ליחידה (משתנה + קבועה).', formula: 'ATC(q) = AVC(q) + FC / q', how: 'נקודת המינימום של ATC(q) היא נקודת האיזון (π = 0).',
+        svg: miniWrap('<path d="M42,20 Q125,68 208,34" fill="none" stroke="#7e22ce" stroke-width="2.5"/><path d="M42,60 Q125,82 208,62" fill="none" stroke="#059669" stroke-width="1.8"/><circle cx="125" cy="48" r="4.5" fill="#7e22ce"/><text x="125" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="#7e22ce">נקודת איזון (π=0)</text>') },
+      { term: 'קריאת מלבנים בגרף הפירמה', cat: '03', plain: 'פירוק הפדיון הכולל ל-TVC, עלות קבועה FC ורווח כלכלי.', formula: 'TR = TVC + FC + π', how: '3 מלבנים אחד על השני ברוחב Q*.',
+        svg: miniWrap('<rect x="24" y="68" width="125" height="24" fill="#fee2e2" stroke="#fca5a5"/><rect x="24" y="48" width="125" height="20" fill="#fef3c7" stroke="#fcd34d"/><rect x="24" y="22" width="125" height="26" fill="#dcfce7" stroke="#86efac"/><text x="86" y="38" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">רווח (π)</text><text x="86" y="61" text-anchor="middle" font-size="9" font-weight="700" fill="#92400e">FC</text><text x="86" y="83" text-anchor="middle" font-size="9" font-weight="700" fill="#991b1b">TVC</text>') },
+      { term: 'גמישות הביקוש', cat: '04', plain: 'כמה חזק הצרכנים מגיבים לשינוי במחיר.', formula: 'חצי עליון = גמיש | חצי תחתון = קשיח', how: 'נקודת האמצע של עקומת ביקוש ישרה מחלקת אותה לשני תחומים.',
+        svg: miniWrap('<line x1="34" y1="16" x2="206" y2="88" stroke="#1d4ed8" stroke-width="2.6"/><circle cx="120" cy="52" r="4.5" fill="#d97706"/><text x="82" y="28" font-size="9.5" font-weight="700" fill="#dc2626">גמיש</text><text x="165" y="62" font-size="9.5" font-weight="700" fill="#1d4ed8">קשיח</text>') },
+      { term: 'פדיון כולל — TR', cat: '04', plain: 'סך הכסף שנכנס לקופה ממכירת המוצר.', formula: 'TR = P · Q', how: 'המלבן הירוק מתחת לנקודה שעל עקומת הביקוש.',
+        svg: miniWrap('<line x1="30" y1="16" x2="210" y2="90" stroke="#1d4ed8" stroke-width="2.2"/><rect x="24" y="48" width="96" height="44" fill="#dcfce7" stroke="#059669"/><text x="72" y="73" text-anchor="middle" font-size="10" font-weight="800" fill="#065f46">TR = P·Q</text>') },
+      { term: 'עודף צרכן', cat: '05', plain: 'הפער בין מה שהצרכנים היו מוכנים לשלם לבין המחיר בפועל.', formula: 'שטח משולש מתחת ל-D ומעל P', how: 'המשולש הכחול שכלוא מתחת לעקומת הביקוש ומעל קו המחיר.',
+        svg: miniWrap('<polygon points="24,18 24,54 128,54" fill="#dbeafe" stroke="#1d4ed8"/><line x1="24" y1="18" x2="205" y2="86" stroke="#1d4ed8" stroke-width="2.2"/><line x1="24" y1="54" x2="205" y2="54" stroke="#64748b" stroke-dasharray="3 3"/><text x="64" y="46" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e3a8a">עודף צרכן</text>') },
+      { term: 'עודף יצרן (רווח תפעולי)', cat: '05', plain: 'הפער בין המחיר שהיצרנים קיבלו לבין העלות השולית שלהם.', formula: 'שטח משולש מעל S ומתחת ל-P', how: 'המשולש הירוק שכלוא מעל עקומת ההיצע ומתחת לקו המחיר.',
+        svg: miniWrap('<polygon points="24,84 24,48 128,48" fill="#dcfce7" stroke="#059669"/><line x1="24" y1="84" x2="205" y2="20" stroke="#059669" stroke-width="2.2"/><line x1="24" y1="48" x2="205" y2="48" stroke="#64748b" stroke-dasharray="3 3"/><text x="64" y="64" text-anchor="middle" font-size="9.5" font-weight="800" fill="#065f46">עודף יצרן</text>') },
+      { term: 'הפסד רווחה', cat: '05', plain: 'עסקאות טובות שנעלמו מהמשק בגלל מס או פיקוח מחירים.', formula: 'משולש אובדן בין Q החדשה ל-Q*', how: 'המשולש האדום שנוצר בין עקומות D ו-S משמאל לשיווי המשקל.',
+        svg: miniWrap('<line x1="24" y1="18" x2="205" y2="88" stroke="#1d4ed8" stroke-width="2"/><line x1="24" y1="86" x2="205" y2="18" stroke="#059669" stroke-width="2"/><polygon points="84,41 84,64 114,52" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/><text x="158" y="56" font-size="9.5" font-weight="800" fill="#dc2626">הפסד רווחה</text>') },
+      { term: 'מחיר מקסימום ומחיר מינימום', cat: '05', plain: 'התערבות ממשלתית שמגבילה את המחיר ויוצרת מחסור או עודף היצע.', formula: 'מקסימום מתחת ל-P* ← מחסור', how: 'קו אדום אופקי מתחת לנקודת החיתוך יוצר פער אופקי של מחסור.',
+        svg: miniWrap('<line x1="24" y1="18" x2="205" y2="88" stroke="#1d4ed8" stroke-width="2"/><line x1="24" y1="86" x2="205" y2="18" stroke="#059669" stroke-width="2"/><line x1="24" y1="68" x2="210" y2="68" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 3"/><line x1="72" y1="68" x2="152" y2="68" stroke="#dc2626" stroke-width="3.2"/><text x="112" y="83" text-anchor="middle" font-size="9.5" font-weight="800" fill="#dc2626">מחסור</text>') },
+      { term: 'סחר בינלאומי ועלות הובלה — Pw ו-C', cat: '06', plain: 'בייבוא משלמים Pw + C ובייצוא מקבלים Pw − C; הובלה מקטינה סחר.', formula: 'ייבוא: Pw + C < P*', how: 'קו המחיר עולה ב-C ומצמצם את הקטע האופקי של הייבוא.',
+        svg: miniWrap('<line x1="24" y1="18" x2="205" y2="88" stroke="#1d4ed8" stroke-width="2"/><line x1="24" y1="86" x2="205" y2="18" stroke="#059669" stroke-width="2"/><line x1="24" y1="74" x2="205" y2="74" stroke="#94a3b8" stroke-dasharray="4 3"/><line x1="24" y1="62" x2="205" y2="62" stroke="#dc2626" stroke-width="2"/><text x="172" y="58" font-size="9" font-weight="700" fill="#dc2626">Pw + C</text>') },
+      { term: 'טווח קצר מול טווח ארוך מאוד', cat: '07', plain: 'בטווח קצר N קבוע ויש רווח/הפסד; בטווח ארוך מאוד פירמות נכנסות/יוצאות עד π = 0.', formula: 'טווח ארוך מאוד: P = MC = min ATC', how: 'המחיר קופץ בטווח הקצר וחוזר לקו האופקי של min ATC בטווח הארוך.',
+        svg: miniWrap('<line x1="24" y1="58" x2="215" y2="58" stroke="#059669" stroke-width="2" stroke-dasharray="4 3"/><path d="M36,58 L95,26 L185,58" fill="none" stroke="#dc2626" stroke-width="2.4"/><circle cx="95" cy="26" r="4" fill="#d97706"/><circle cx="185" cy="58" r="4" fill="#059669"/><text x="95" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#92400e">טווח קצר</text><text x="185" y="74" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">טווח ארוך</text>') }
+    ];
+
+    let glossaryCat = 'ALL';
+    function renderGlossary() {
+      const q = (document.getElementById('glossarySearch').value || '').trim().toLowerCase();
+      const cats = [
+        { id: 'ALL', label: 'הכל (20)' }, { id: '01', label: 'שלב 01' }, { id: '02', label: 'שלב 02' },
+        { id: '03', label: 'שלב 03' }, { id: '04', label: 'שלב 04' }, { id: '05', label: 'שלב 05' },
+        { id: '06', label: 'שלב 06' }, { id: '07', label: 'שלב 07' }
+      ];
+      document.getElementById('glossaryFilters').innerHTML = cats.map(c =>
+        `<button class="btn ${glossaryCat===c.id?'active-blue':''}" data-gc="${c.id}">${c.label}</button>`
+      ).join('');
+      document.querySelectorAll('#glossaryFilters [data-gc]').forEach(b => b.onclick = () => { glossaryCat = b.dataset.gc; renderGlossary(); });
+
+      const list = GLOSSARY.filter(item => {
+        const mc = glossaryCat === 'ALL' || item.cat === glossaryCat;
+        const mq = !q || item.term.toLowerCase().includes(q) || item.plain.toLowerCase().includes(q) || item.how.toLowerCase().includes(q);
+        return mc && mq;
+      });
+      document.getElementById('glossaryGrid').innerHTML = list.length ? list.map(item => `
+        <article class="g-card">
+          <div class="g-info">
+            <div class="g-head"><span class="g-term">${item.term}</span><span class="g-cat">שלב ${item.cat}</span></div>
+            <div class="g-row"><strong>בשפה פשוטה:</strong> ${item.plain}</div>
+            <div class="g-formula ltr">${item.formula}</div>
+            <div class="g-row"><strong>איך מזהים בגרף:</strong> ${item.how}</div>
+          </div>
+          <div class="g-mini-box">${item.svg}</div>
+        </article>`).join('') : `<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px;">לא נמצאו מושגים מתאימים.</div>`;
+    }
+
+    // =========================================================================
+    // MASTER RENDERER & NAVIGATION
+    // =========================================================================
+    function renderStage(rebuildControls = true) {
+      const meta = STAGES.find(x => x.id === currentStage);
+      document.getElementById('hdrStageNum').textContent = meta.num;
+      document.getElementById('hdrStageTitle').textContent = meta.title;
+      document.getElementById('cfgTag').textContent = meta.tag;
+
+      const isG = currentStage === 8;
+      document.getElementById('simWorkspace').style.display = isG ? 'none' : 'grid';
+      document.getElementById('glossaryWrap').classList.toggle('active', isG);
+      document.getElementById('headerActions').style.display = isG ? 'none' : 'flex';
+      document.querySelectorAll('.drawer-item').forEach(i => i.classList.toggle('active', Number(i.dataset.id) === currentStage));
+
+      if (isG) { renderGlossary(); return; }
+
+      const hasGhost = !!STATE[currentStage].ghost;
+      const pinBtn = document.getElementById('pinBtn');
+      pinBtn.disabled = currentStage === 7;
+      pinBtn.classList.toggle('active-pin', hasGhost && currentStage !== 7);
+      document.getElementById('pinBtnText').textContent = hasGhost ? 'נקה השוואה' : 'שמור מצב להשוואה';
+      document.getElementById('extraBelowGraph').innerHTML = '';
+
+      if (rebuildControls) {
+        if (currentStage === 1) buildControls1();
+        if (currentStage === 2) buildControls2();
+        if (currentStage === 3) buildControls3();
+        if (currentStage === 4) buildControls4();
+        if (currentStage === 5) buildControls5();
+        if (currentStage === 6) buildControls6();
+        if (currentStage === 7) buildControls7();
+      }
+      const svg = document.getElementById('mainSvg');
+      svg.innerHTML = '';
+      if (currentStage === 1) drawStage1(svg);
+      if (currentStage === 2) drawStage2(svg);
+      if (currentStage === 3) drawStage3(svg);
+      if (currentStage === 4) drawStage4(svg);
+      if (currentStage === 5) drawStage5(svg);
+      if (currentStage === 6) drawStage6(svg);
+      if (currentStage === 7) drawStage7(svg);
+    }
+
+    const drawer = document.getElementById('drawer'), backdrop = document.getElementById('drawerBackdrop');
+    const openDrawer = () => { drawer.classList.add('open'); backdrop.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); };
+    const closeDrawer = () => { drawer.classList.remove('open'); backdrop.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); };
+
+    document.getElementById('menuBtn').onclick = openDrawer;
+    document.getElementById('drawerCloseBtn').onclick = closeDrawer;
+    backdrop.onclick = closeDrawer;
+    document.getElementById('storyOvToggle').onclick = () => document.getElementById('storyOverlay').classList.toggle('collapsed');
+
+    document.getElementById('drawerList').innerHTML = STAGES.map(st => `
+      <button class="drawer-item" data-id="${st.id}">
+        <span class="drawer-num">${st.num}</span>
+        ${iconSvg(st.icon, 'icon')}
+        <span class="drawer-item-body">
+          <div class="drawer-item-title">${st.title}</div>
+          <div class="drawer-item-sub">${st.sub}</div>
+        </span>
+      </button>`).join('');
+
+    document.querySelectorAll('.drawer-item').forEach(b => b.onclick = () => {
+      currentStage = Number(b.dataset.id);
+      setShock3('נבחר שלב חדש.', 'הגרף והפקדים אופסו לשלב זה.', 'שמור מצב להשוואה לפני שאתה לוחץ על זעזוע.');
+      renderStage(true);
+      closeDrawer();
+    });
+
+    document.getElementById('pinBtn').onclick = () => {
+      if (currentStage === 7 || currentStage === 8) return;
+      const st = STATE[currentStage];
+      st.ghost = st.ghost ? null : { ...st, ghost: null };
+      renderStage(false);
+    };
+    document.getElementById('resetBtn').onclick = () => {
+      if (currentStage === 8) return;
+      STATE[currentStage] = defaultStates()[currentStage];
+      setShock3('בוצע איפוס לשלב.', 'כל הפרמטרים חזרו לנקודת ההתחלה.', 'אפשר להתחיל ניסוי חדש נקי.');
+      renderStage(true);
+    };
+    document.getElementById('glossarySearch').oninput = renderGlossary;
+
+    window.addEventListener('DOMContentLoaded', () => renderStage(true));
+  </script>
+</body>
+</html>
